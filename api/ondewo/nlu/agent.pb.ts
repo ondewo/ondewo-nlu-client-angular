@@ -1969,6 +1969,7 @@ export class CreateAgentRequest implements GrpcMessage {
   static refineValues(_instance: CreateAgentRequest) {
     _instance.agent = _instance.agent || undefined;
     _instance.agentView = _instance.agentView || 0;
+    _instance.skipSystemEntities = _instance.skipSystemEntities || false;
   }
 
   /**
@@ -1993,6 +1994,9 @@ export class CreateAgentRequest implements GrpcMessage {
           break;
         case 2:
           _instance.agentView = _reader.readEnum();
+          break;
+        case 3:
+          _instance.skipSystemEntities = _reader.readBool();
           break;
         default:
           _reader.skipField();
@@ -2021,10 +2025,14 @@ export class CreateAgentRequest implements GrpcMessage {
     if (_instance.agentView) {
       _writer.writeEnum(2, _instance.agentView);
     }
+    if (_instance.skipSystemEntities) {
+      _writer.writeBool(3, _instance.skipSystemEntities);
+    }
   }
 
   private _agent?: Agent;
   private _agentView: AgentView;
+  private _skipSystemEntities: boolean;
 
   /**
    * Message constructor. Initializes the properties and applies default Protobuf values if necessary
@@ -2034,6 +2042,7 @@ export class CreateAgentRequest implements GrpcMessage {
     _value = _value || {};
     this.agent = _value.agent ? new Agent(_value.agent) : undefined;
     this.agentView = _value.agentView;
+    this.skipSystemEntities = _value.skipSystemEntities;
     CreateAgentRequest.refineValues(this);
   }
   get agent(): Agent | undefined {
@@ -2047,6 +2056,12 @@ export class CreateAgentRequest implements GrpcMessage {
   }
   set agentView(value: AgentView) {
     this._agentView = value;
+  }
+  get skipSystemEntities(): boolean {
+    return this._skipSystemEntities;
+  }
+  set skipSystemEntities(value: boolean) {
+    this._skipSystemEntities = value;
   }
 
   /**
@@ -2065,7 +2080,8 @@ export class CreateAgentRequest implements GrpcMessage {
   toObject(): CreateAgentRequest.AsObject {
     return {
       agent: this.agent ? this.agent.toObject() : undefined,
-      agentView: this.agentView
+      agentView: this.agentView,
+      skipSystemEntities: this.skipSystemEntities
     };
   }
 
@@ -2092,7 +2108,8 @@ export class CreateAgentRequest implements GrpcMessage {
           this.agentView === null || this.agentView === undefined
             ? 0
             : this.agentView
-        ]
+        ],
+      skipSystemEntities: this.skipSystemEntities
     };
   }
 }
@@ -2103,6 +2120,7 @@ export module CreateAgentRequest {
   export interface AsObject {
     agent?: Agent.AsObject;
     agentView: AgentView;
+    skipSystemEntities: boolean;
   }
 
   /**
@@ -2111,6 +2129,7 @@ export module CreateAgentRequest {
   export interface AsProtobufJSON {
     agent: Agent.AsProtobufJSON | null;
     agentView: string;
+    skipSystemEntities: boolean;
   }
 }
 

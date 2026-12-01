@@ -14,9 +14,9 @@ export
 # 		Variables
 ########################################################
 
-ONDEWO_NLU_VERSION=7.6.1
+ONDEWO_NLU_VERSION=7.8.0
 
-NLU_API_GIT_BRANCH=tags/7.6.0
+NLU_API_GIT_BRANCH=tags/7.8.0
 ONDEWO_PROTO_COMPILER_GIT_BRANCH=tags/5.17.0
 ONDEWO_PROTO_COMPILER_DIR=ondewo-proto-compiler
 # The codegen image, tagged with the proto-compiler version the submodule is pinned to (build.sh only tags

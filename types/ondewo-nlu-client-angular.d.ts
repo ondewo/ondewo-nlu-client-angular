@@ -28363,7 +28363,9 @@ export declare enum HeardTextPrecision {
   HEARD_TEXT_PRECISION_NONE_HEARD = 1,
   HEARD_TEXT_PRECISION_FULL = 2,
   HEARD_TEXT_PRECISION_ESTIMATED_SERVER = 3,
-  HEARD_TEXT_PRECISION_PROPORTIONAL = 4
+  HEARD_TEXT_PRECISION_PROPORTIONAL = 4,
+  HEARD_TEXT_PRECISION_SENTENCE_ALIGNED = 5,
+  HEARD_TEXT_PRECISION_WORD_TIMED = 6
 }
 export declare enum TurnControlAckStatus {
   TURN_CONTROL_ACK_STATUS_UNSPECIFIED = 0,
@@ -28410,6 +28412,11 @@ export declare enum AudioEncoding {
   AUDIO_ENCODING_AMR_WB = 5,
   AUDIO_ENCODING_OGG_OPUS = 6,
   AUDIO_ENCODING_SPEEX_WITH_HEADER_BYTE = 7
+}
+export declare enum SessionStepInterruptionPhase {
+  SESSION_STEP_INTERRUPTION_PHASE_UNSPECIFIED = 0,
+  SESSION_STEP_INTERRUPTION_PHASE_GENERATING = 1,
+  SESSION_STEP_INTERRUPTION_PHASE_FINISHED = 2
 }
 export declare enum ComparisonOperator {
   EQUAL = 0,
@@ -34210,6 +34217,7 @@ export declare class SessionStep implements GrpcMessage {
   private _modifiedBy;
   private _audioFileResources?;
   private _llmTelemetryReport?;
+  private _interruption?;
   /**
    * Message constructor. Initializes the properties and applies default Protobuf values if necessary
    * @param _value initial values object or instance of SessionStep to deeply clone from
@@ -34237,6 +34245,8 @@ export declare class SessionStep implements GrpcMessage {
   set audioFileResources(value: AudioFileResource[] | undefined);
   get llmTelemetryReport(): LlmTelemetryReport | undefined;
   set llmTelemetryReport(value: LlmTelemetryReport | undefined);
+  get interruption(): SessionStepInterruption | undefined;
+  set interruption(value: SessionStepInterruption | undefined);
   /**
    * Serialize message to binary data
    * @param instance message instance
@@ -34273,6 +34283,7 @@ export declare namespace SessionStep {
     modifiedBy: string;
     audioFileResources?: AudioFileResource.AsObject[];
     llmTelemetryReport?: LlmTelemetryReport.AsObject;
+    interruption?: SessionStepInterruption.AsObject;
   }
   /**
    * Protobuf JSON representation for SessionStep
@@ -34289,6 +34300,131 @@ export declare namespace SessionStep {
     modifiedBy: string;
     audioFileResources: AudioFileResource.AsProtobufJSON[] | null;
     llmTelemetryReport: LlmTelemetryReport.AsProtobufJSON | null;
+    interruption: SessionStepInterruption.AsProtobufJSON | null;
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.SessionStepInterruption
+ */
+export declare class SessionStepInterruption implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): SessionStepInterruption;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: SessionStepInterruption): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: SessionStepInterruption, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: SessionStepInterruption, _writer: BinaryWriter): void;
+  private _interrupted;
+  private _cancelled;
+  private _phase;
+  private _turnInterruptionReason;
+  private _heardReportRevision;
+  private _heardTextPrecision;
+  private _heardCharCount;
+  private _totalCharCount;
+  private _generatedText;
+  private _toolsInFlight;
+  private _skippedSipTriggerCount;
+  private _callerOverlapDurationInS;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of SessionStepInterruption to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<SessionStepInterruption.AsObject>);
+  get interrupted(): boolean;
+  set interrupted(value: boolean);
+  get cancelled(): boolean;
+  set cancelled(value: boolean);
+  get phase(): SessionStepInterruptionPhase;
+  set phase(value: SessionStepInterruptionPhase);
+  get turnInterruptionReason(): TurnInterruptionReason;
+  set turnInterruptionReason(value: TurnInterruptionReason);
+  get heardReportRevision(): number;
+  set heardReportRevision(value: number);
+  get heardTextPrecision(): HeardTextPrecision;
+  set heardTextPrecision(value: HeardTextPrecision);
+  get heardCharCount(): number;
+  set heardCharCount(value: number);
+  get totalCharCount(): number;
+  set totalCharCount(value: number);
+  get generatedText(): string;
+  set generatedText(value: string);
+  get toolsInFlight(): string[];
+  set toolsInFlight(value: string[]);
+  get skippedSipTriggerCount(): number;
+  set skippedSipTriggerCount(value: number);
+  get callerOverlapDurationInS(): number;
+  set callerOverlapDurationInS(value: number);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): SessionStepInterruption.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): SessionStepInterruption.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): SessionStepInterruption.AsProtobufJSON;
+}
+export declare namespace SessionStepInterruption {
+  /**
+   * Standard JavaScript object representation for SessionStepInterruption
+   */
+  interface AsObject {
+    interrupted: boolean;
+    cancelled: boolean;
+    phase: SessionStepInterruptionPhase;
+    turnInterruptionReason: TurnInterruptionReason;
+    heardReportRevision: number;
+    heardTextPrecision: HeardTextPrecision;
+    heardCharCount: number;
+    totalCharCount: number;
+    generatedText: string;
+    toolsInFlight: string[];
+    skippedSipTriggerCount: number;
+    callerOverlapDurationInS: number;
+  }
+  /**
+   * Protobuf JSON representation for SessionStepInterruption
+   */
+  interface AsProtobufJSON {
+    interrupted: boolean;
+    cancelled: boolean;
+    phase: string;
+    turnInterruptionReason: string;
+    heardReportRevision: number;
+    heardTextPrecision: string;
+    heardCharCount: number;
+    totalCharCount: number;
+    generatedText: string;
+    toolsInFlight: string[];
+    skippedSipTriggerCount: number;
+    callerOverlapDurationInS: number;
   }
 }
 /**
@@ -42790,6 +42926,7 @@ export declare class CreateAgentRequest implements GrpcMessage {
   static serializeBinaryToWriter(_instance: CreateAgentRequest, _writer: BinaryWriter): void;
   private _agent?;
   private _agentView;
+  private _skipSystemEntities;
   /**
    * Message constructor. Initializes the properties and applies default Protobuf values if necessary
    * @param _value initial values object or instance of CreateAgentRequest to deeply clone from
@@ -42799,6 +42936,8 @@ export declare class CreateAgentRequest implements GrpcMessage {
   set agent(value: Agent | undefined);
   get agentView(): AgentView;
   set agentView(value: AgentView);
+  get skipSystemEntities(): boolean;
+  set skipSystemEntities(value: boolean);
   /**
    * Serialize message to binary data
    * @param instance message instance
@@ -42826,6 +42965,7 @@ export declare namespace CreateAgentRequest {
   interface AsObject {
     agent?: Agent.AsObject;
     agentView: AgentView;
+    skipSystemEntities: boolean;
   }
   /**
    * Protobuf JSON representation for CreateAgentRequest
@@ -42833,6 +42973,7 @@ export declare namespace CreateAgentRequest {
   interface AsProtobufJSON {
     agent: Agent.AsProtobufJSON | null;
     agentView: string;
+    skipSystemEntities: boolean;
   }
 }
 /**

@@ -70,7 +70,9 @@ export enum HeardTextPrecision {
   HEARD_TEXT_PRECISION_NONE_HEARD = 1,
   HEARD_TEXT_PRECISION_FULL = 2,
   HEARD_TEXT_PRECISION_ESTIMATED_SERVER = 3,
-  HEARD_TEXT_PRECISION_PROPORTIONAL = 4
+  HEARD_TEXT_PRECISION_PROPORTIONAL = 4,
+  HEARD_TEXT_PRECISION_SENTENCE_ALIGNED = 5,
+  HEARD_TEXT_PRECISION_WORD_TIMED = 6
 }
 export enum TurnControlAckStatus {
   TURN_CONTROL_ACK_STATUS_UNSPECIFIED = 0,
@@ -117,6 +119,11 @@ export enum AudioEncoding {
   AUDIO_ENCODING_AMR_WB = 5,
   AUDIO_ENCODING_OGG_OPUS = 6,
   AUDIO_ENCODING_SPEEX_WITH_HEADER_BYTE = 7
+}
+export enum SessionStepInterruptionPhase {
+  SESSION_STEP_INTERRUPTION_PHASE_UNSPECIFIED = 0,
+  SESSION_STEP_INTERRUPTION_PHASE_GENERATING = 1,
+  SESSION_STEP_INTERRUPTION_PHASE_FINISHED = 2
 }
 export enum ComparisonOperator {
   EQUAL = 0,
@@ -16435,6 +16442,7 @@ export class SessionStep implements GrpcMessage {
     _instance.modifiedBy = _instance.modifiedBy || '';
     _instance.audioFileResources = _instance.audioFileResources || [];
     _instance.llmTelemetryReport = _instance.llmTelemetryReport || undefined;
+    _instance.interruption = _instance.interruption || undefined;
   }
 
   /**
@@ -16520,6 +16528,13 @@ export class SessionStep implements GrpcMessage {
             LlmTelemetryReport.deserializeBinaryFromReader
           );
           break;
+        case 12:
+          _instance.interruption = new SessionStepInterruption();
+          _reader.readMessage(
+            _instance.interruption,
+            SessionStepInterruption.deserializeBinaryFromReader
+          );
+          break;
         default:
           _reader.skipField();
       }
@@ -16602,6 +16617,13 @@ export class SessionStep implements GrpcMessage {
         LlmTelemetryReport.serializeBinaryToWriter
       );
     }
+    if (_instance.interruption) {
+      _writer.writeMessage(
+        12,
+        _instance.interruption as any,
+        SessionStepInterruption.serializeBinaryToWriter
+      );
+    }
   }
 
   private _name: string;
@@ -16615,6 +16637,7 @@ export class SessionStep implements GrpcMessage {
   private _modifiedBy: string;
   private _audioFileResources?: AudioFileResource[];
   private _llmTelemetryReport?: LlmTelemetryReport;
+  private _interruption?: SessionStepInterruption;
 
   /**
    * Message constructor. Initializes the properties and applies default Protobuf values if necessary
@@ -16648,6 +16671,9 @@ export class SessionStep implements GrpcMessage {
     );
     this.llmTelemetryReport = _value.llmTelemetryReport
       ? new LlmTelemetryReport(_value.llmTelemetryReport)
+      : undefined;
+    this.interruption = _value.interruption
+      ? new SessionStepInterruption(_value.interruption)
       : undefined;
     SessionStep.refineValues(this);
   }
@@ -16717,6 +16743,12 @@ export class SessionStep implements GrpcMessage {
   set llmTelemetryReport(value: LlmTelemetryReport | undefined) {
     this._llmTelemetryReport = value;
   }
+  get interruption(): SessionStepInterruption | undefined {
+    return this._interruption;
+  }
+  set interruption(value: SessionStepInterruption | undefined) {
+    this._interruption = value;
+  }
 
   /**
    * Serialize message to binary data
@@ -16751,7 +16783,8 @@ export class SessionStep implements GrpcMessage {
       ),
       llmTelemetryReport: this.llmTelemetryReport
         ? this.llmTelemetryReport.toObject()
-        : undefined
+        : undefined,
+      interruption: this.interruption ? this.interruption.toObject() : undefined
     };
   }
 
@@ -16792,6 +16825,9 @@ export class SessionStep implements GrpcMessage {
       ),
       llmTelemetryReport: this.llmTelemetryReport
         ? this.llmTelemetryReport.toProtobufJSON(options)
+        : null,
+      interruption: this.interruption
+        ? this.interruption.toProtobufJSON(options)
         : null
     };
   }
@@ -16812,6 +16848,7 @@ export module SessionStep {
     modifiedBy: string;
     audioFileResources?: AudioFileResource.AsObject[];
     llmTelemetryReport?: LlmTelemetryReport.AsObject;
+    interruption?: SessionStepInterruption.AsObject;
   }
 
   /**
@@ -16829,6 +16866,373 @@ export module SessionStep {
     modifiedBy: string;
     audioFileResources: AudioFileResource.AsProtobufJSON[] | null;
     llmTelemetryReport: LlmTelemetryReport.AsProtobufJSON | null;
+    interruption: SessionStepInterruption.AsProtobufJSON | null;
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.SessionStepInterruption
+ */
+export class SessionStepInterruption implements GrpcMessage {
+  static id = 'ondewo.nlu.SessionStepInterruption';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new SessionStepInterruption();
+    SessionStepInterruption.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: SessionStepInterruption) {
+    _instance.interrupted = _instance.interrupted || false;
+    _instance.cancelled = _instance.cancelled || false;
+    _instance.phase = _instance.phase || 0;
+    _instance.turnInterruptionReason = _instance.turnInterruptionReason || 0;
+    _instance.heardReportRevision = _instance.heardReportRevision || 0;
+    _instance.heardTextPrecision = _instance.heardTextPrecision || 0;
+    _instance.heardCharCount = _instance.heardCharCount || 0;
+    _instance.totalCharCount = _instance.totalCharCount || 0;
+    _instance.generatedText = _instance.generatedText || '';
+    _instance.toolsInFlight = _instance.toolsInFlight || [];
+    _instance.skippedSipTriggerCount = _instance.skippedSipTriggerCount || 0;
+    _instance.callerOverlapDurationInS =
+      _instance.callerOverlapDurationInS || 0;
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: SessionStepInterruption,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          _instance.interrupted = _reader.readBool();
+          break;
+        case 2:
+          _instance.cancelled = _reader.readBool();
+          break;
+        case 3:
+          _instance.phase = _reader.readEnum();
+          break;
+        case 4:
+          _instance.turnInterruptionReason = _reader.readEnum();
+          break;
+        case 5:
+          _instance.heardReportRevision = _reader.readInt32();
+          break;
+        case 6:
+          _instance.heardTextPrecision = _reader.readEnum();
+          break;
+        case 7:
+          _instance.heardCharCount = _reader.readInt32();
+          break;
+        case 8:
+          _instance.totalCharCount = _reader.readInt32();
+          break;
+        case 9:
+          _instance.generatedText = _reader.readString();
+          break;
+        case 10:
+          (_instance.toolsInFlight = _instance.toolsInFlight || []).push(
+            _reader.readString()
+          );
+          break;
+        case 11:
+          _instance.skippedSipTriggerCount = _reader.readInt32();
+          break;
+        case 12:
+          _instance.callerOverlapDurationInS = _reader.readFloat();
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    SessionStepInterruption.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: SessionStepInterruption,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.interrupted) {
+      _writer.writeBool(1, _instance.interrupted);
+    }
+    if (_instance.cancelled) {
+      _writer.writeBool(2, _instance.cancelled);
+    }
+    if (_instance.phase) {
+      _writer.writeEnum(3, _instance.phase);
+    }
+    if (_instance.turnInterruptionReason) {
+      _writer.writeEnum(4, _instance.turnInterruptionReason);
+    }
+    if (_instance.heardReportRevision) {
+      _writer.writeInt32(5, _instance.heardReportRevision);
+    }
+    if (_instance.heardTextPrecision) {
+      _writer.writeEnum(6, _instance.heardTextPrecision);
+    }
+    if (_instance.heardCharCount) {
+      _writer.writeInt32(7, _instance.heardCharCount);
+    }
+    if (_instance.totalCharCount) {
+      _writer.writeInt32(8, _instance.totalCharCount);
+    }
+    if (_instance.generatedText) {
+      _writer.writeString(9, _instance.generatedText);
+    }
+    if (_instance.toolsInFlight && _instance.toolsInFlight.length) {
+      _writer.writeRepeatedString(10, _instance.toolsInFlight);
+    }
+    if (_instance.skippedSipTriggerCount) {
+      _writer.writeInt32(11, _instance.skippedSipTriggerCount);
+    }
+    if (_instance.callerOverlapDurationInS) {
+      _writer.writeFloat(12, _instance.callerOverlapDurationInS);
+    }
+  }
+
+  private _interrupted: boolean;
+  private _cancelled: boolean;
+  private _phase: SessionStepInterruptionPhase;
+  private _turnInterruptionReason: TurnInterruptionReason;
+  private _heardReportRevision: number;
+  private _heardTextPrecision: HeardTextPrecision;
+  private _heardCharCount: number;
+  private _totalCharCount: number;
+  private _generatedText: string;
+  private _toolsInFlight: string[];
+  private _skippedSipTriggerCount: number;
+  private _callerOverlapDurationInS: number;
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of SessionStepInterruption to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<SessionStepInterruption.AsObject>) {
+    _value = _value || {};
+    this.interrupted = _value.interrupted;
+    this.cancelled = _value.cancelled;
+    this.phase = _value.phase;
+    this.turnInterruptionReason = _value.turnInterruptionReason;
+    this.heardReportRevision = _value.heardReportRevision;
+    this.heardTextPrecision = _value.heardTextPrecision;
+    this.heardCharCount = _value.heardCharCount;
+    this.totalCharCount = _value.totalCharCount;
+    this.generatedText = _value.generatedText;
+    this.toolsInFlight = (_value.toolsInFlight || []).slice();
+    this.skippedSipTriggerCount = _value.skippedSipTriggerCount;
+    this.callerOverlapDurationInS = _value.callerOverlapDurationInS;
+    SessionStepInterruption.refineValues(this);
+  }
+  get interrupted(): boolean {
+    return this._interrupted;
+  }
+  set interrupted(value: boolean) {
+    this._interrupted = value;
+  }
+  get cancelled(): boolean {
+    return this._cancelled;
+  }
+  set cancelled(value: boolean) {
+    this._cancelled = value;
+  }
+  get phase(): SessionStepInterruptionPhase {
+    return this._phase;
+  }
+  set phase(value: SessionStepInterruptionPhase) {
+    this._phase = value;
+  }
+  get turnInterruptionReason(): TurnInterruptionReason {
+    return this._turnInterruptionReason;
+  }
+  set turnInterruptionReason(value: TurnInterruptionReason) {
+    this._turnInterruptionReason = value;
+  }
+  get heardReportRevision(): number {
+    return this._heardReportRevision;
+  }
+  set heardReportRevision(value: number) {
+    this._heardReportRevision = value;
+  }
+  get heardTextPrecision(): HeardTextPrecision {
+    return this._heardTextPrecision;
+  }
+  set heardTextPrecision(value: HeardTextPrecision) {
+    this._heardTextPrecision = value;
+  }
+  get heardCharCount(): number {
+    return this._heardCharCount;
+  }
+  set heardCharCount(value: number) {
+    this._heardCharCount = value;
+  }
+  get totalCharCount(): number {
+    return this._totalCharCount;
+  }
+  set totalCharCount(value: number) {
+    this._totalCharCount = value;
+  }
+  get generatedText(): string {
+    return this._generatedText;
+  }
+  set generatedText(value: string) {
+    this._generatedText = value;
+  }
+  get toolsInFlight(): string[] {
+    return this._toolsInFlight;
+  }
+  set toolsInFlight(value: string[]) {
+    this._toolsInFlight = value;
+  }
+  get skippedSipTriggerCount(): number {
+    return this._skippedSipTriggerCount;
+  }
+  set skippedSipTriggerCount(value: number) {
+    this._skippedSipTriggerCount = value;
+  }
+  get callerOverlapDurationInS(): number {
+    return this._callerOverlapDurationInS;
+  }
+  set callerOverlapDurationInS(value: number) {
+    this._callerOverlapDurationInS = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    SessionStepInterruption.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): SessionStepInterruption.AsObject {
+    return {
+      interrupted: this.interrupted,
+      cancelled: this.cancelled,
+      phase: this.phase,
+      turnInterruptionReason: this.turnInterruptionReason,
+      heardReportRevision: this.heardReportRevision,
+      heardTextPrecision: this.heardTextPrecision,
+      heardCharCount: this.heardCharCount,
+      totalCharCount: this.totalCharCount,
+      generatedText: this.generatedText,
+      toolsInFlight: (this.toolsInFlight || []).slice(),
+      skippedSipTriggerCount: this.skippedSipTriggerCount,
+      callerOverlapDurationInS: this.callerOverlapDurationInS
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): SessionStepInterruption.AsProtobufJSON {
+    return {
+      interrupted: this.interrupted,
+      cancelled: this.cancelled,
+      phase:
+        SessionStepInterruptionPhase[
+          this.phase === null || this.phase === undefined ? 0 : this.phase
+        ],
+      turnInterruptionReason:
+        TurnInterruptionReason[
+          this.turnInterruptionReason === null ||
+          this.turnInterruptionReason === undefined
+            ? 0
+            : this.turnInterruptionReason
+        ],
+      heardReportRevision: this.heardReportRevision,
+      heardTextPrecision:
+        HeardTextPrecision[
+          this.heardTextPrecision === null ||
+          this.heardTextPrecision === undefined
+            ? 0
+            : this.heardTextPrecision
+        ],
+      heardCharCount: this.heardCharCount,
+      totalCharCount: this.totalCharCount,
+      generatedText: this.generatedText,
+      toolsInFlight: (this.toolsInFlight || []).slice(),
+      skippedSipTriggerCount: this.skippedSipTriggerCount,
+      callerOverlapDurationInS: this.callerOverlapDurationInS
+    };
+  }
+}
+export module SessionStepInterruption {
+  /**
+   * Standard JavaScript object representation for SessionStepInterruption
+   */
+  export interface AsObject {
+    interrupted: boolean;
+    cancelled: boolean;
+    phase: SessionStepInterruptionPhase;
+    turnInterruptionReason: TurnInterruptionReason;
+    heardReportRevision: number;
+    heardTextPrecision: HeardTextPrecision;
+    heardCharCount: number;
+    totalCharCount: number;
+    generatedText: string;
+    toolsInFlight: string[];
+    skippedSipTriggerCount: number;
+    callerOverlapDurationInS: number;
+  }
+
+  /**
+   * Protobuf JSON representation for SessionStepInterruption
+   */
+  export interface AsProtobufJSON {
+    interrupted: boolean;
+    cancelled: boolean;
+    phase: string;
+    turnInterruptionReason: string;
+    heardReportRevision: number;
+    heardTextPrecision: string;
+    heardCharCount: number;
+    totalCharCount: number;
+    generatedText: string;
+    toolsInFlight: string[];
+    skippedSipTriggerCount: number;
+    callerOverlapDurationInS: number;
   }
 }
 
