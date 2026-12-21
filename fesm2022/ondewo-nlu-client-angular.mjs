@@ -3,8 +3,7 @@ import * as googleProtobuf000 from "@ngx-grpc/well-known-types";
 import { GrpcCallType, GrpcMetadata, uint8ArrayToBase64 } from "@ngx-grpc/common";
 import * as i0 from "@angular/core";
 import { Inject, Injectable, InjectionToken, Optional, inject, makeEnvironmentProviders } from "@angular/core";
-import * as i1 from "@ngx-grpc/core";
-import { GRPC_CLIENT_FACTORY, GRPC_INTERCEPTORS, takeMessages, throwStatusErrors } from "@ngx-grpc/core";
+import { GRPC_CLIENT_FACTORY, GRPC_INTERCEPTORS, GrpcHandler, takeMessages, throwStatusErrors } from "@ngx-grpc/core";
 import { HttpClient, HttpErrorResponse, HttpHeaders } from "@angular/common/http";
 import { Observable, catchError, firstValueFrom, from, isObservable, map, of, switchMap, throwError, timeout } from "rxjs";
 var Http = class Http {
@@ -34608,6 +34607,13 @@ var AudioFileResourceType;
 	AudioFileResourceType[AudioFileResourceType["AUDIO_FILE_RESOURCE_TYPE_S2T"] = 2] = "AUDIO_FILE_RESOURCE_TYPE_S2T";
 	AudioFileResourceType[AudioFileResourceType["AUDIO_FILE_RESOURCE_TYPE_S2T_AND_T2S"] = 3] = "AUDIO_FILE_RESOURCE_TYPE_S2T_AND_T2S";
 })(AudioFileResourceType || (AudioFileResourceType = {}));
+var LlmAgentTeamRunStatus;
+(function(LlmAgentTeamRunStatus) {
+	LlmAgentTeamRunStatus[LlmAgentTeamRunStatus["LLM_AGENT_TEAM_RUN_STATUS_UNSPECIFIED"] = 0] = "LLM_AGENT_TEAM_RUN_STATUS_UNSPECIFIED";
+	LlmAgentTeamRunStatus[LlmAgentTeamRunStatus["LLM_AGENT_TEAM_RUN_STATUS_COMPLETED"] = 1] = "LLM_AGENT_TEAM_RUN_STATUS_COMPLETED";
+	LlmAgentTeamRunStatus[LlmAgentTeamRunStatus["LLM_AGENT_TEAM_RUN_STATUS_FAILED"] = 2] = "LLM_AGENT_TEAM_RUN_STATUS_FAILED";
+	LlmAgentTeamRunStatus[LlmAgentTeamRunStatus["LLM_AGENT_TEAM_RUN_STATUS_STOPPED"] = 3] = "LLM_AGENT_TEAM_RUN_STATUS_STOPPED";
+})(LlmAgentTeamRunStatus || (LlmAgentTeamRunStatus = {}));
 var DetectIntentRequest = class DetectIntentRequest {
 	static {
 		this.id = "ondewo.nlu.DetectIntentRequest";
@@ -38739,6 +38745,7 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 		_instance.toolCallDurationSecondsTotal = _instance.toolCallDurationSecondsTotal || 0;
 		_instance.safetyStats = _instance.safetyStats || void 0;
 		_instance.baseUrlsUsed = _instance.baseUrlsUsed || [];
+		_instance.llmAgentNodeEvents = _instance.llmAgentNodeEvents || [];
 	}
 	static deserializeBinaryFromReader(_instance, _reader) {
 		while (_reader.nextField()) {
@@ -38830,6 +38837,11 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 					_reader.readMessage(messageInitializer21, LlmBaseUrlUsage.deserializeBinaryFromReader);
 					(_instance.baseUrlsUsed = _instance.baseUrlsUsed || []).push(messageInitializer21);
 					break;
+				case 22:
+					const messageInitializer22 = new LlmAgentNodeEvent();
+					_reader.readMessage(messageInitializer22, LlmAgentNodeEvent.deserializeBinaryFromReader);
+					(_instance.llmAgentNodeEvents = _instance.llmAgentNodeEvents || []).push(messageInitializer22);
+					break;
 				default: _reader.skipField();
 			}
 		}
@@ -38857,6 +38869,7 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 		if (_instance.toolCallDurationSecondsTotal) _writer.writeDouble(19, _instance.toolCallDurationSecondsTotal);
 		if (_instance.safetyStats) _writer.writeMessage(20, _instance.safetyStats, LlmSafetyStats.serializeBinaryToWriter);
 		if (_instance.baseUrlsUsed && _instance.baseUrlsUsed.length) _writer.writeRepeatedMessage(21, _instance.baseUrlsUsed, LlmBaseUrlUsage.serializeBinaryToWriter);
+		if (_instance.llmAgentNodeEvents && _instance.llmAgentNodeEvents.length) _writer.writeRepeatedMessage(22, _instance.llmAgentNodeEvents, LlmAgentNodeEvent.serializeBinaryToWriter);
 	}
 	constructor(_value) {
 		_value = _value || {};
@@ -38881,6 +38894,7 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 		this.toolCallDurationSecondsTotal = _value.toolCallDurationSecondsTotal;
 		this.safetyStats = _value.safetyStats ? new LlmSafetyStats(_value.safetyStats) : void 0;
 		this.baseUrlsUsed = (_value.baseUrlsUsed || []).map((m) => new LlmBaseUrlUsage(m));
+		this.llmAgentNodeEvents = (_value.llmAgentNodeEvents || []).map((m) => new LlmAgentNodeEvent(m));
 		LlmTelemetryReport.refineValues(this);
 	}
 	get llmTokenUsage() {
@@ -39009,6 +39023,12 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 	set baseUrlsUsed(value) {
 		this._baseUrlsUsed = value;
 	}
+	get llmAgentNodeEvents() {
+		return this._llmAgentNodeEvents;
+	}
+	set llmAgentNodeEvents(value) {
+		this._llmAgentNodeEvents = value;
+	}
 	serializeBinary() {
 		const writer = new BinaryWriter();
 		LlmTelemetryReport.serializeBinaryToWriter(this, writer);
@@ -39036,7 +39056,8 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 			toolCallTokensTotal: this.toolCallTokensTotal,
 			toolCallDurationSecondsTotal: this.toolCallDurationSecondsTotal,
 			safetyStats: this.safetyStats ? this.safetyStats.toObject() : void 0,
-			baseUrlsUsed: (this.baseUrlsUsed || []).map((m) => m.toObject())
+			baseUrlsUsed: (this.baseUrlsUsed || []).map((m) => m.toObject()),
+			llmAgentNodeEvents: (this.llmAgentNodeEvents || []).map((m) => m.toObject())
 		};
 	}
 	toJSON() {
@@ -39064,7 +39085,8 @@ var LlmTelemetryReport = class LlmTelemetryReport {
 			toolCallTokensTotal: this.toolCallTokensTotal,
 			toolCallDurationSecondsTotal: this.toolCallDurationSecondsTotal,
 			safetyStats: this.safetyStats ? this.safetyStats.toProtobufJSON(options) : null,
-			baseUrlsUsed: (this.baseUrlsUsed || []).map((m) => m.toProtobufJSON(options))
+			baseUrlsUsed: (this.baseUrlsUsed || []).map((m) => m.toProtobufJSON(options)),
+			llmAgentNodeEvents: (this.llmAgentNodeEvents || []).map((m) => m.toProtobufJSON(options))
 		};
 	}
 };
@@ -52823,6 +52845,722 @@ var GetAudioFileOfSessionRequest = class GetAudioFileOfSessionRequest {
 		};
 	}
 };
+var LlmAgentTeamRun = class LlmAgentTeamRun {
+	static {
+		this.id = "ondewo.nlu.LlmAgentTeamRun";
+	}
+	static deserializeBinary(bytes) {
+		const instance = new LlmAgentTeamRun();
+		LlmAgentTeamRun.deserializeBinaryFromReader(instance, new BinaryReader(bytes));
+		return instance;
+	}
+	static refineValues(_instance) {
+		_instance.name = _instance.name || "";
+		_instance.llmAgentTeamRunSessionId = _instance.llmAgentTeamRunSessionId || "";
+		_instance.llmAgentTeamRunSessionStepId = _instance.llmAgentTeamRunSessionStepId || "";
+		_instance.llmAgentTeamRunCcaiServiceName = _instance.llmAgentTeamRunCcaiServiceName || "";
+		_instance.llmAgentTeamRunCcaiServiceDisplayName = _instance.llmAgentTeamRunCcaiServiceDisplayName || "";
+		_instance.llmAgentTeamRunLanguageCode = _instance.llmAgentTeamRunLanguageCode || "";
+		_instance.llmAgentTeamRunStartTime = _instance.llmAgentTeamRunStartTime || void 0;
+		_instance.llmAgentTeamRunDurationInS = _instance.llmAgentTeamRunDurationInS || 0;
+		_instance.llmAgentTeamRunStatus = _instance.llmAgentTeamRunStatus || 0;
+		_instance.llmAgentTeamRunNodeRunCount = _instance.llmAgentTeamRunNodeRunCount || 0;
+		_instance.llmAgentTeamRunUserQueryText = _instance.llmAgentTeamRunUserQueryText || "";
+		_instance.llmAgentTeamRunConfigHash = _instance.llmAgentTeamRunConfigHash || "";
+		_instance.createdAt = _instance.createdAt || void 0;
+		_instance.createdBy = _instance.createdBy || "";
+	}
+	static deserializeBinaryFromReader(_instance, _reader) {
+		while (_reader.nextField()) {
+			if (_reader.isEndGroup()) break;
+			switch (_reader.getFieldNumber()) {
+				case 1:
+					_instance.name = _reader.readString();
+					break;
+				case 2:
+					_instance.llmAgentTeamRunSessionId = _reader.readString();
+					break;
+				case 3:
+					_instance.llmAgentTeamRunSessionStepId = _reader.readString();
+					break;
+				case 4:
+					_instance.llmAgentTeamRunCcaiServiceName = _reader.readString();
+					break;
+				case 5:
+					_instance.llmAgentTeamRunCcaiServiceDisplayName = _reader.readString();
+					break;
+				case 6:
+					_instance.llmAgentTeamRunLanguageCode = _reader.readString();
+					break;
+				case 7:
+					_instance.llmAgentTeamRunStartTime = new googleProtobuf000.Timestamp();
+					_reader.readMessage(_instance.llmAgentTeamRunStartTime, googleProtobuf000.Timestamp.deserializeBinaryFromReader);
+					break;
+				case 8:
+					_instance.llmAgentTeamRunDurationInS = _reader.readFloat();
+					break;
+				case 9:
+					_instance.llmAgentTeamRunStatus = _reader.readEnum();
+					break;
+				case 10:
+					_instance.llmAgentTeamRunNodeRunCount = _reader.readInt32();
+					break;
+				case 11:
+					_instance.llmAgentTeamRunUserQueryText = _reader.readString();
+					break;
+				case 12:
+					_instance.llmAgentTeamRunConfigHash = _reader.readString();
+					break;
+				case 13:
+					_instance.createdAt = new googleProtobuf000.Timestamp();
+					_reader.readMessage(_instance.createdAt, googleProtobuf000.Timestamp.deserializeBinaryFromReader);
+					break;
+				case 14:
+					_instance.createdBy = _reader.readString();
+					break;
+				default: _reader.skipField();
+			}
+		}
+		LlmAgentTeamRun.refineValues(_instance);
+	}
+	static serializeBinaryToWriter(_instance, _writer) {
+		if (_instance.name) _writer.writeString(1, _instance.name);
+		if (_instance.llmAgentTeamRunSessionId) _writer.writeString(2, _instance.llmAgentTeamRunSessionId);
+		if (_instance.llmAgentTeamRunSessionStepId) _writer.writeString(3, _instance.llmAgentTeamRunSessionStepId);
+		if (_instance.llmAgentTeamRunCcaiServiceName) _writer.writeString(4, _instance.llmAgentTeamRunCcaiServiceName);
+		if (_instance.llmAgentTeamRunCcaiServiceDisplayName) _writer.writeString(5, _instance.llmAgentTeamRunCcaiServiceDisplayName);
+		if (_instance.llmAgentTeamRunLanguageCode) _writer.writeString(6, _instance.llmAgentTeamRunLanguageCode);
+		if (_instance.llmAgentTeamRunStartTime) _writer.writeMessage(7, _instance.llmAgentTeamRunStartTime, googleProtobuf000.Timestamp.serializeBinaryToWriter);
+		if (_instance.llmAgentTeamRunDurationInS) _writer.writeFloat(8, _instance.llmAgentTeamRunDurationInS);
+		if (_instance.llmAgentTeamRunStatus) _writer.writeEnum(9, _instance.llmAgentTeamRunStatus);
+		if (_instance.llmAgentTeamRunNodeRunCount) _writer.writeInt32(10, _instance.llmAgentTeamRunNodeRunCount);
+		if (_instance.llmAgentTeamRunUserQueryText) _writer.writeString(11, _instance.llmAgentTeamRunUserQueryText);
+		if (_instance.llmAgentTeamRunConfigHash) _writer.writeString(12, _instance.llmAgentTeamRunConfigHash);
+		if (_instance.createdAt) _writer.writeMessage(13, _instance.createdAt, googleProtobuf000.Timestamp.serializeBinaryToWriter);
+		if (_instance.createdBy) _writer.writeString(14, _instance.createdBy);
+	}
+	constructor(_value) {
+		_value = _value || {};
+		this.name = _value.name;
+		this.llmAgentTeamRunSessionId = _value.llmAgentTeamRunSessionId;
+		this.llmAgentTeamRunSessionStepId = _value.llmAgentTeamRunSessionStepId;
+		this.llmAgentTeamRunCcaiServiceName = _value.llmAgentTeamRunCcaiServiceName;
+		this.llmAgentTeamRunCcaiServiceDisplayName = _value.llmAgentTeamRunCcaiServiceDisplayName;
+		this.llmAgentTeamRunLanguageCode = _value.llmAgentTeamRunLanguageCode;
+		this.llmAgentTeamRunStartTime = _value.llmAgentTeamRunStartTime ? new googleProtobuf000.Timestamp(_value.llmAgentTeamRunStartTime) : void 0;
+		this.llmAgentTeamRunDurationInS = _value.llmAgentTeamRunDurationInS;
+		this.llmAgentTeamRunStatus = _value.llmAgentTeamRunStatus;
+		this.llmAgentTeamRunNodeRunCount = _value.llmAgentTeamRunNodeRunCount;
+		this.llmAgentTeamRunUserQueryText = _value.llmAgentTeamRunUserQueryText;
+		this.llmAgentTeamRunConfigHash = _value.llmAgentTeamRunConfigHash;
+		this.createdAt = _value.createdAt ? new googleProtobuf000.Timestamp(_value.createdAt) : void 0;
+		this.createdBy = _value.createdBy;
+		LlmAgentTeamRun.refineValues(this);
+	}
+	get name() {
+		return this._name;
+	}
+	set name(value) {
+		this._name = value;
+	}
+	get llmAgentTeamRunSessionId() {
+		return this._llmAgentTeamRunSessionId;
+	}
+	set llmAgentTeamRunSessionId(value) {
+		this._llmAgentTeamRunSessionId = value;
+	}
+	get llmAgentTeamRunSessionStepId() {
+		return this._llmAgentTeamRunSessionStepId;
+	}
+	set llmAgentTeamRunSessionStepId(value) {
+		this._llmAgentTeamRunSessionStepId = value;
+	}
+	get llmAgentTeamRunCcaiServiceName() {
+		return this._llmAgentTeamRunCcaiServiceName;
+	}
+	set llmAgentTeamRunCcaiServiceName(value) {
+		this._llmAgentTeamRunCcaiServiceName = value;
+	}
+	get llmAgentTeamRunCcaiServiceDisplayName() {
+		return this._llmAgentTeamRunCcaiServiceDisplayName;
+	}
+	set llmAgentTeamRunCcaiServiceDisplayName(value) {
+		this._llmAgentTeamRunCcaiServiceDisplayName = value;
+	}
+	get llmAgentTeamRunLanguageCode() {
+		return this._llmAgentTeamRunLanguageCode;
+	}
+	set llmAgentTeamRunLanguageCode(value) {
+		this._llmAgentTeamRunLanguageCode = value;
+	}
+	get llmAgentTeamRunStartTime() {
+		return this._llmAgentTeamRunStartTime;
+	}
+	set llmAgentTeamRunStartTime(value) {
+		this._llmAgentTeamRunStartTime = value;
+	}
+	get llmAgentTeamRunDurationInS() {
+		return this._llmAgentTeamRunDurationInS;
+	}
+	set llmAgentTeamRunDurationInS(value) {
+		this._llmAgentTeamRunDurationInS = value;
+	}
+	get llmAgentTeamRunStatus() {
+		return this._llmAgentTeamRunStatus;
+	}
+	set llmAgentTeamRunStatus(value) {
+		this._llmAgentTeamRunStatus = value;
+	}
+	get llmAgentTeamRunNodeRunCount() {
+		return this._llmAgentTeamRunNodeRunCount;
+	}
+	set llmAgentTeamRunNodeRunCount(value) {
+		this._llmAgentTeamRunNodeRunCount = value;
+	}
+	get llmAgentTeamRunUserQueryText() {
+		return this._llmAgentTeamRunUserQueryText;
+	}
+	set llmAgentTeamRunUserQueryText(value) {
+		this._llmAgentTeamRunUserQueryText = value;
+	}
+	get llmAgentTeamRunConfigHash() {
+		return this._llmAgentTeamRunConfigHash;
+	}
+	set llmAgentTeamRunConfigHash(value) {
+		this._llmAgentTeamRunConfigHash = value;
+	}
+	get createdAt() {
+		return this._createdAt;
+	}
+	set createdAt(value) {
+		this._createdAt = value;
+	}
+	get createdBy() {
+		return this._createdBy;
+	}
+	set createdBy(value) {
+		this._createdBy = value;
+	}
+	serializeBinary() {
+		const writer = new BinaryWriter();
+		LlmAgentTeamRun.serializeBinaryToWriter(this, writer);
+		return writer.getResultBuffer();
+	}
+	toObject() {
+		return {
+			name: this.name,
+			llmAgentTeamRunSessionId: this.llmAgentTeamRunSessionId,
+			llmAgentTeamRunSessionStepId: this.llmAgentTeamRunSessionStepId,
+			llmAgentTeamRunCcaiServiceName: this.llmAgentTeamRunCcaiServiceName,
+			llmAgentTeamRunCcaiServiceDisplayName: this.llmAgentTeamRunCcaiServiceDisplayName,
+			llmAgentTeamRunLanguageCode: this.llmAgentTeamRunLanguageCode,
+			llmAgentTeamRunStartTime: this.llmAgentTeamRunStartTime ? this.llmAgentTeamRunStartTime.toObject() : void 0,
+			llmAgentTeamRunDurationInS: this.llmAgentTeamRunDurationInS,
+			llmAgentTeamRunStatus: this.llmAgentTeamRunStatus,
+			llmAgentTeamRunNodeRunCount: this.llmAgentTeamRunNodeRunCount,
+			llmAgentTeamRunUserQueryText: this.llmAgentTeamRunUserQueryText,
+			llmAgentTeamRunConfigHash: this.llmAgentTeamRunConfigHash,
+			createdAt: this.createdAt ? this.createdAt.toObject() : void 0,
+			createdBy: this.createdBy
+		};
+	}
+	toJSON() {
+		return this.toObject();
+	}
+	toProtobufJSON(options) {
+		return {
+			name: this.name,
+			llmAgentTeamRunSessionId: this.llmAgentTeamRunSessionId,
+			llmAgentTeamRunSessionStepId: this.llmAgentTeamRunSessionStepId,
+			llmAgentTeamRunCcaiServiceName: this.llmAgentTeamRunCcaiServiceName,
+			llmAgentTeamRunCcaiServiceDisplayName: this.llmAgentTeamRunCcaiServiceDisplayName,
+			llmAgentTeamRunLanguageCode: this.llmAgentTeamRunLanguageCode,
+			llmAgentTeamRunStartTime: this.llmAgentTeamRunStartTime ? this.llmAgentTeamRunStartTime.toProtobufJSON(options) : null,
+			llmAgentTeamRunDurationInS: this.llmAgentTeamRunDurationInS,
+			llmAgentTeamRunStatus: LlmAgentTeamRunStatus[this.llmAgentTeamRunStatus === null || this.llmAgentTeamRunStatus === void 0 ? 0 : this.llmAgentTeamRunStatus],
+			llmAgentTeamRunNodeRunCount: this.llmAgentTeamRunNodeRunCount,
+			llmAgentTeamRunUserQueryText: this.llmAgentTeamRunUserQueryText,
+			llmAgentTeamRunConfigHash: this.llmAgentTeamRunConfigHash,
+			createdAt: this.createdAt ? this.createdAt.toProtobufJSON(options) : null,
+			createdBy: this.createdBy
+		};
+	}
+};
+var LlmAgentTeamRunFilter = class LlmAgentTeamRunFilter {
+	static {
+		this.id = "ondewo.nlu.LlmAgentTeamRunFilter";
+	}
+	static deserializeBinary(bytes) {
+		const instance = new LlmAgentTeamRunFilter();
+		LlmAgentTeamRunFilter.deserializeBinaryFromReader(instance, new BinaryReader(bytes));
+		return instance;
+	}
+	static refineValues(_instance) {
+		_instance.ccaiServiceNames = _instance.ccaiServiceNames || [];
+		_instance.sessionIds = _instance.sessionIds || [];
+		_instance.statuses = _instance.statuses || [];
+		_instance.earliest = _instance.earliest || void 0;
+		_instance.latest = _instance.latest || void 0;
+		_instance.languageCodes = _instance.languageCodes || [];
+	}
+	static deserializeBinaryFromReader(_instance, _reader) {
+		while (_reader.nextField()) {
+			if (_reader.isEndGroup()) break;
+			switch (_reader.getFieldNumber()) {
+				case 1:
+					(_instance.ccaiServiceNames = _instance.ccaiServiceNames || []).push(_reader.readString());
+					break;
+				case 2:
+					(_instance.sessionIds = _instance.sessionIds || []).push(_reader.readString());
+					break;
+				case 3:
+					(_instance.statuses = _instance.statuses || []).push(..._reader.readPackedEnum() || []);
+					break;
+				case 4:
+					_instance.earliest = new googleProtobuf000.Timestamp();
+					_reader.readMessage(_instance.earliest, googleProtobuf000.Timestamp.deserializeBinaryFromReader);
+					break;
+				case 5:
+					_instance.latest = new googleProtobuf000.Timestamp();
+					_reader.readMessage(_instance.latest, googleProtobuf000.Timestamp.deserializeBinaryFromReader);
+					break;
+				case 6:
+					(_instance.languageCodes = _instance.languageCodes || []).push(_reader.readString());
+					break;
+				default: _reader.skipField();
+			}
+		}
+		LlmAgentTeamRunFilter.refineValues(_instance);
+	}
+	static serializeBinaryToWriter(_instance, _writer) {
+		if (_instance.ccaiServiceNames && _instance.ccaiServiceNames.length) _writer.writeRepeatedString(1, _instance.ccaiServiceNames);
+		if (_instance.sessionIds && _instance.sessionIds.length) _writer.writeRepeatedString(2, _instance.sessionIds);
+		if (_instance.statuses && _instance.statuses.length) _writer.writePackedEnum(3, _instance.statuses);
+		if (_instance.earliest) _writer.writeMessage(4, _instance.earliest, googleProtobuf000.Timestamp.serializeBinaryToWriter);
+		if (_instance.latest) _writer.writeMessage(5, _instance.latest, googleProtobuf000.Timestamp.serializeBinaryToWriter);
+		if (_instance.languageCodes && _instance.languageCodes.length) _writer.writeRepeatedString(6, _instance.languageCodes);
+	}
+	constructor(_value) {
+		_value = _value || {};
+		this.ccaiServiceNames = (_value.ccaiServiceNames || []).slice();
+		this.sessionIds = (_value.sessionIds || []).slice();
+		this.statuses = (_value.statuses || []).slice();
+		this.earliest = _value.earliest ? new googleProtobuf000.Timestamp(_value.earliest) : void 0;
+		this.latest = _value.latest ? new googleProtobuf000.Timestamp(_value.latest) : void 0;
+		this.languageCodes = (_value.languageCodes || []).slice();
+		LlmAgentTeamRunFilter.refineValues(this);
+	}
+	get ccaiServiceNames() {
+		return this._ccaiServiceNames;
+	}
+	set ccaiServiceNames(value) {
+		this._ccaiServiceNames = value;
+	}
+	get sessionIds() {
+		return this._sessionIds;
+	}
+	set sessionIds(value) {
+		this._sessionIds = value;
+	}
+	get statuses() {
+		return this._statuses;
+	}
+	set statuses(value) {
+		this._statuses = value;
+	}
+	get earliest() {
+		return this._earliest;
+	}
+	set earliest(value) {
+		this._earliest = value;
+	}
+	get latest() {
+		return this._latest;
+	}
+	set latest(value) {
+		this._latest = value;
+	}
+	get languageCodes() {
+		return this._languageCodes;
+	}
+	set languageCodes(value) {
+		this._languageCodes = value;
+	}
+	serializeBinary() {
+		const writer = new BinaryWriter();
+		LlmAgentTeamRunFilter.serializeBinaryToWriter(this, writer);
+		return writer.getResultBuffer();
+	}
+	toObject() {
+		return {
+			ccaiServiceNames: (this.ccaiServiceNames || []).slice(),
+			sessionIds: (this.sessionIds || []).slice(),
+			statuses: (this.statuses || []).slice(),
+			earliest: this.earliest ? this.earliest.toObject() : void 0,
+			latest: this.latest ? this.latest.toObject() : void 0,
+			languageCodes: (this.languageCodes || []).slice()
+		};
+	}
+	toJSON() {
+		return this.toObject();
+	}
+	toProtobufJSON(options) {
+		return {
+			ccaiServiceNames: (this.ccaiServiceNames || []).slice(),
+			sessionIds: (this.sessionIds || []).slice(),
+			statuses: (this.statuses || []).map((v) => LlmAgentTeamRunStatus[v]),
+			earliest: this.earliest ? this.earliest.toProtobufJSON(options) : null,
+			latest: this.latest ? this.latest.toProtobufJSON(options) : null,
+			languageCodes: (this.languageCodes || []).slice()
+		};
+	}
+};
+var ListLlmAgentTeamRunsRequest = class ListLlmAgentTeamRunsRequest {
+	static {
+		this.id = "ondewo.nlu.ListLlmAgentTeamRunsRequest";
+	}
+	static deserializeBinary(bytes) {
+		const instance = new ListLlmAgentTeamRunsRequest();
+		ListLlmAgentTeamRunsRequest.deserializeBinaryFromReader(instance, new BinaryReader(bytes));
+		return instance;
+	}
+	static refineValues(_instance) {
+		_instance.parent = _instance.parent || "";
+		_instance.llmAgentTeamRunFilter = _instance.llmAgentTeamRunFilter || void 0;
+		_instance.pageToken = _instance.pageToken || "";
+		_instance.fieldMask = _instance.fieldMask || void 0;
+	}
+	static deserializeBinaryFromReader(_instance, _reader) {
+		while (_reader.nextField()) {
+			if (_reader.isEndGroup()) break;
+			switch (_reader.getFieldNumber()) {
+				case 1:
+					_instance.parent = _reader.readString();
+					break;
+				case 2:
+					_instance.llmAgentTeamRunFilter = new LlmAgentTeamRunFilter();
+					_reader.readMessage(_instance.llmAgentTeamRunFilter, LlmAgentTeamRunFilter.deserializeBinaryFromReader);
+					break;
+				case 3:
+					_instance.pageToken = _reader.readString();
+					break;
+				case 4:
+					_instance.fieldMask = new googleProtobuf000.FieldMask();
+					_reader.readMessage(_instance.fieldMask, googleProtobuf000.FieldMask.deserializeBinaryFromReader);
+					break;
+				default: _reader.skipField();
+			}
+		}
+		ListLlmAgentTeamRunsRequest.refineValues(_instance);
+	}
+	static serializeBinaryToWriter(_instance, _writer) {
+		if (_instance.parent) _writer.writeString(1, _instance.parent);
+		if (_instance.llmAgentTeamRunFilter) _writer.writeMessage(2, _instance.llmAgentTeamRunFilter, LlmAgentTeamRunFilter.serializeBinaryToWriter);
+		if (_instance.pageToken) _writer.writeString(3, _instance.pageToken);
+		if (_instance.fieldMask) _writer.writeMessage(4, _instance.fieldMask, googleProtobuf000.FieldMask.serializeBinaryToWriter);
+	}
+	constructor(_value) {
+		_value = _value || {};
+		this.parent = _value.parent;
+		this.llmAgentTeamRunFilter = _value.llmAgentTeamRunFilter ? new LlmAgentTeamRunFilter(_value.llmAgentTeamRunFilter) : void 0;
+		this.pageToken = _value.pageToken;
+		this.fieldMask = _value.fieldMask ? new googleProtobuf000.FieldMask(_value.fieldMask) : void 0;
+		ListLlmAgentTeamRunsRequest.refineValues(this);
+	}
+	get parent() {
+		return this._parent;
+	}
+	set parent(value) {
+		this._parent = value;
+	}
+	get llmAgentTeamRunFilter() {
+		return this._llmAgentTeamRunFilter;
+	}
+	set llmAgentTeamRunFilter(value) {
+		this._llmAgentTeamRunFilter = value;
+	}
+	get pageToken() {
+		return this._pageToken;
+	}
+	set pageToken(value) {
+		this._pageToken = value;
+	}
+	get fieldMask() {
+		return this._fieldMask;
+	}
+	set fieldMask(value) {
+		this._fieldMask = value;
+	}
+	serializeBinary() {
+		const writer = new BinaryWriter();
+		ListLlmAgentTeamRunsRequest.serializeBinaryToWriter(this, writer);
+		return writer.getResultBuffer();
+	}
+	toObject() {
+		return {
+			parent: this.parent,
+			llmAgentTeamRunFilter: this.llmAgentTeamRunFilter ? this.llmAgentTeamRunFilter.toObject() : void 0,
+			pageToken: this.pageToken,
+			fieldMask: this.fieldMask ? this.fieldMask.toObject() : void 0
+		};
+	}
+	toJSON() {
+		return this.toObject();
+	}
+	toProtobufJSON(options) {
+		return {
+			parent: this.parent,
+			llmAgentTeamRunFilter: this.llmAgentTeamRunFilter ? this.llmAgentTeamRunFilter.toProtobufJSON(options) : null,
+			pageToken: this.pageToken,
+			fieldMask: this.fieldMask ? this.fieldMask.toProtobufJSON(options) : null
+		};
+	}
+};
+var ListLlmAgentTeamRunsResponse = class ListLlmAgentTeamRunsResponse {
+	static {
+		this.id = "ondewo.nlu.ListLlmAgentTeamRunsResponse";
+	}
+	static deserializeBinary(bytes) {
+		const instance = new ListLlmAgentTeamRunsResponse();
+		ListLlmAgentTeamRunsResponse.deserializeBinaryFromReader(instance, new BinaryReader(bytes));
+		return instance;
+	}
+	static refineValues(_instance) {
+		_instance.llmAgentTeamRuns = _instance.llmAgentTeamRuns || [];
+		_instance.nextPageToken = _instance.nextPageToken || "";
+	}
+	static deserializeBinaryFromReader(_instance, _reader) {
+		while (_reader.nextField()) {
+			if (_reader.isEndGroup()) break;
+			switch (_reader.getFieldNumber()) {
+				case 1:
+					const messageInitializer1 = new LlmAgentTeamRun();
+					_reader.readMessage(messageInitializer1, LlmAgentTeamRun.deserializeBinaryFromReader);
+					(_instance.llmAgentTeamRuns = _instance.llmAgentTeamRuns || []).push(messageInitializer1);
+					break;
+				case 2:
+					_instance.nextPageToken = _reader.readString();
+					break;
+				default: _reader.skipField();
+			}
+		}
+		ListLlmAgentTeamRunsResponse.refineValues(_instance);
+	}
+	static serializeBinaryToWriter(_instance, _writer) {
+		if (_instance.llmAgentTeamRuns && _instance.llmAgentTeamRuns.length) _writer.writeRepeatedMessage(1, _instance.llmAgentTeamRuns, LlmAgentTeamRun.serializeBinaryToWriter);
+		if (_instance.nextPageToken) _writer.writeString(2, _instance.nextPageToken);
+	}
+	constructor(_value) {
+		_value = _value || {};
+		this.llmAgentTeamRuns = (_value.llmAgentTeamRuns || []).map((m) => new LlmAgentTeamRun(m));
+		this.nextPageToken = _value.nextPageToken;
+		ListLlmAgentTeamRunsResponse.refineValues(this);
+	}
+	get llmAgentTeamRuns() {
+		return this._llmAgentTeamRuns;
+	}
+	set llmAgentTeamRuns(value) {
+		this._llmAgentTeamRuns = value;
+	}
+	get nextPageToken() {
+		return this._nextPageToken;
+	}
+	set nextPageToken(value) {
+		this._nextPageToken = value;
+	}
+	serializeBinary() {
+		const writer = new BinaryWriter();
+		ListLlmAgentTeamRunsResponse.serializeBinaryToWriter(this, writer);
+		return writer.getResultBuffer();
+	}
+	toObject() {
+		return {
+			llmAgentTeamRuns: (this.llmAgentTeamRuns || []).map((m) => m.toObject()),
+			nextPageToken: this.nextPageToken
+		};
+	}
+	toJSON() {
+		return this.toObject();
+	}
+	toProtobufJSON(options) {
+		return {
+			llmAgentTeamRuns: (this.llmAgentTeamRuns || []).map((m) => m.toProtobufJSON(options)),
+			nextPageToken: this.nextPageToken
+		};
+	}
+};
+var GetLlmAgentTeamConfigSnapshotRequest = class GetLlmAgentTeamConfigSnapshotRequest {
+	static {
+		this.id = "ondewo.nlu.GetLlmAgentTeamConfigSnapshotRequest";
+	}
+	static deserializeBinary(bytes) {
+		const instance = new GetLlmAgentTeamConfigSnapshotRequest();
+		GetLlmAgentTeamConfigSnapshotRequest.deserializeBinaryFromReader(instance, new BinaryReader(bytes));
+		return instance;
+	}
+	static refineValues(_instance) {
+		_instance.parent = _instance.parent || "";
+		_instance.configHash = _instance.configHash || "";
+	}
+	static deserializeBinaryFromReader(_instance, _reader) {
+		while (_reader.nextField()) {
+			if (_reader.isEndGroup()) break;
+			switch (_reader.getFieldNumber()) {
+				case 1:
+					_instance.parent = _reader.readString();
+					break;
+				case 2:
+					_instance.configHash = _reader.readString();
+					break;
+				default: _reader.skipField();
+			}
+		}
+		GetLlmAgentTeamConfigSnapshotRequest.refineValues(_instance);
+	}
+	static serializeBinaryToWriter(_instance, _writer) {
+		if (_instance.parent) _writer.writeString(1, _instance.parent);
+		if (_instance.configHash) _writer.writeString(2, _instance.configHash);
+	}
+	constructor(_value) {
+		_value = _value || {};
+		this.parent = _value.parent;
+		this.configHash = _value.configHash;
+		GetLlmAgentTeamConfigSnapshotRequest.refineValues(this);
+	}
+	get parent() {
+		return this._parent;
+	}
+	set parent(value) {
+		this._parent = value;
+	}
+	get configHash() {
+		return this._configHash;
+	}
+	set configHash(value) {
+		this._configHash = value;
+	}
+	serializeBinary() {
+		const writer = new BinaryWriter();
+		GetLlmAgentTeamConfigSnapshotRequest.serializeBinaryToWriter(this, writer);
+		return writer.getResultBuffer();
+	}
+	toObject() {
+		return {
+			parent: this.parent,
+			configHash: this.configHash
+		};
+	}
+	toJSON() {
+		return this.toObject();
+	}
+	toProtobufJSON(options) {
+		return {
+			parent: this.parent,
+			configHash: this.configHash
+		};
+	}
+};
+var LlmAgentTeamConfigSnapshot = class LlmAgentTeamConfigSnapshot {
+	static {
+		this.id = "ondewo.nlu.LlmAgentTeamConfigSnapshot";
+	}
+	static deserializeBinary(bytes) {
+		const instance = new LlmAgentTeamConfigSnapshot();
+		LlmAgentTeamConfigSnapshot.deserializeBinaryFromReader(instance, new BinaryReader(bytes));
+		return instance;
+	}
+	static refineValues(_instance) {
+		_instance.llmAgentTeamConfigSnapshotConfigHash = _instance.llmAgentTeamConfigSnapshotConfigHash || "";
+		_instance.llmAgentTeamConfigSnapshotCcaiServiceName = _instance.llmAgentTeamConfigSnapshotCcaiServiceName || "";
+		_instance.llmAgentTeamConfigSnapshotCcaiServiceConfig = _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig || void 0;
+		_instance.createdAt = _instance.createdAt || void 0;
+	}
+	static deserializeBinaryFromReader(_instance, _reader) {
+		while (_reader.nextField()) {
+			if (_reader.isEndGroup()) break;
+			switch (_reader.getFieldNumber()) {
+				case 1:
+					_instance.llmAgentTeamConfigSnapshotConfigHash = _reader.readString();
+					break;
+				case 2:
+					_instance.llmAgentTeamConfigSnapshotCcaiServiceName = _reader.readString();
+					break;
+				case 3:
+					_instance.llmAgentTeamConfigSnapshotCcaiServiceConfig = new googleProtobuf000.Struct();
+					_reader.readMessage(_instance.llmAgentTeamConfigSnapshotCcaiServiceConfig, googleProtobuf000.Struct.deserializeBinaryFromReader);
+					break;
+				case 4:
+					_instance.createdAt = new googleProtobuf000.Timestamp();
+					_reader.readMessage(_instance.createdAt, googleProtobuf000.Timestamp.deserializeBinaryFromReader);
+					break;
+				default: _reader.skipField();
+			}
+		}
+		LlmAgentTeamConfigSnapshot.refineValues(_instance);
+	}
+	static serializeBinaryToWriter(_instance, _writer) {
+		if (_instance.llmAgentTeamConfigSnapshotConfigHash) _writer.writeString(1, _instance.llmAgentTeamConfigSnapshotConfigHash);
+		if (_instance.llmAgentTeamConfigSnapshotCcaiServiceName) _writer.writeString(2, _instance.llmAgentTeamConfigSnapshotCcaiServiceName);
+		if (_instance.llmAgentTeamConfigSnapshotCcaiServiceConfig) _writer.writeMessage(3, _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig, googleProtobuf000.Struct.serializeBinaryToWriter);
+		if (_instance.createdAt) _writer.writeMessage(4, _instance.createdAt, googleProtobuf000.Timestamp.serializeBinaryToWriter);
+	}
+	constructor(_value) {
+		_value = _value || {};
+		this.llmAgentTeamConfigSnapshotConfigHash = _value.llmAgentTeamConfigSnapshotConfigHash;
+		this.llmAgentTeamConfigSnapshotCcaiServiceName = _value.llmAgentTeamConfigSnapshotCcaiServiceName;
+		this.llmAgentTeamConfigSnapshotCcaiServiceConfig = _value.llmAgentTeamConfigSnapshotCcaiServiceConfig ? new googleProtobuf000.Struct(_value.llmAgentTeamConfigSnapshotCcaiServiceConfig) : void 0;
+		this.createdAt = _value.createdAt ? new googleProtobuf000.Timestamp(_value.createdAt) : void 0;
+		LlmAgentTeamConfigSnapshot.refineValues(this);
+	}
+	get llmAgentTeamConfigSnapshotConfigHash() {
+		return this._llmAgentTeamConfigSnapshotConfigHash;
+	}
+	set llmAgentTeamConfigSnapshotConfigHash(value) {
+		this._llmAgentTeamConfigSnapshotConfigHash = value;
+	}
+	get llmAgentTeamConfigSnapshotCcaiServiceName() {
+		return this._llmAgentTeamConfigSnapshotCcaiServiceName;
+	}
+	set llmAgentTeamConfigSnapshotCcaiServiceName(value) {
+		this._llmAgentTeamConfigSnapshotCcaiServiceName = value;
+	}
+	get llmAgentTeamConfigSnapshotCcaiServiceConfig() {
+		return this._llmAgentTeamConfigSnapshotCcaiServiceConfig;
+	}
+	set llmAgentTeamConfigSnapshotCcaiServiceConfig(value) {
+		this._llmAgentTeamConfigSnapshotCcaiServiceConfig = value;
+	}
+	get createdAt() {
+		return this._createdAt;
+	}
+	set createdAt(value) {
+		this._createdAt = value;
+	}
+	serializeBinary() {
+		const writer = new BinaryWriter();
+		LlmAgentTeamConfigSnapshot.serializeBinaryToWriter(this, writer);
+		return writer.getResultBuffer();
+	}
+	toObject() {
+		return {
+			llmAgentTeamConfigSnapshotConfigHash: this.llmAgentTeamConfigSnapshotConfigHash,
+			llmAgentTeamConfigSnapshotCcaiServiceName: this.llmAgentTeamConfigSnapshotCcaiServiceName,
+			llmAgentTeamConfigSnapshotCcaiServiceConfig: this.llmAgentTeamConfigSnapshotCcaiServiceConfig ? this.llmAgentTeamConfigSnapshotCcaiServiceConfig.toObject() : void 0,
+			createdAt: this.createdAt ? this.createdAt.toObject() : void 0
+		};
+	}
+	toJSON() {
+		return this.toObject();
+	}
+	toProtobufJSON(options) {
+		return {
+			llmAgentTeamConfigSnapshotConfigHash: this.llmAgentTeamConfigSnapshotConfigHash,
+			llmAgentTeamConfigSnapshotCcaiServiceName: this.llmAgentTeamConfigSnapshotCcaiServiceName,
+			llmAgentTeamConfigSnapshotCcaiServiceConfig: this.llmAgentTeamConfigSnapshotCcaiServiceConfig ? this.llmAgentTeamConfigSnapshotCcaiServiceConfig.toProtobufJSON(options) : null,
+			createdAt: this.createdAt ? this.createdAt.toProtobufJSON(options) : null
+		};
+	}
+};
 var AgentView;
 (function(AgentView) {
 	AgentView[AgentView["AGENT_VIEW_UNSPECIFIED"] = 0] = "AGENT_VIEW_UNSPECIFIED";
@@ -65736,7 +66474,7 @@ var AgentsClient = class AgentsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: AgentsClient,
 			deps: [
@@ -65745,7 +66483,7 @@ var AgentsClient = class AgentsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -65753,7 +66491,7 @@ var AgentsClient = class AgentsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: AgentsClient,
 			providedIn: "any"
@@ -65762,7 +66500,7 @@ var AgentsClient = class AgentsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: AgentsClient,
 	decorators: [{
@@ -65784,7 +66522,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var Mode;
@@ -69465,7 +70203,7 @@ var AiServicesClient = class AiServicesClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: AiServicesClient,
 			deps: [
@@ -69474,7 +70212,7 @@ var AiServicesClient = class AiServicesClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -69482,7 +70220,7 @@ var AiServicesClient = class AiServicesClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: AiServicesClient,
 			providedIn: "any"
@@ -69491,7 +70229,7 @@ var AiServicesClient = class AiServicesClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: AiServicesClient,
 	decorators: [{
@@ -69513,7 +70251,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_CCAI_PROJECTS_CLIENT_SETTINGS = new InjectionToken("GRPC_CCAI_PROJECTS_CLIENT_SETTINGS");
@@ -69611,7 +70349,7 @@ var CcaiProjectsClient = class CcaiProjectsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: CcaiProjectsClient,
 			deps: [
@@ -69620,7 +70358,7 @@ var CcaiProjectsClient = class CcaiProjectsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -69628,7 +70366,7 @@ var CcaiProjectsClient = class CcaiProjectsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: CcaiProjectsClient,
 			providedIn: "any"
@@ -69637,7 +70375,7 @@ var CcaiProjectsClient = class CcaiProjectsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: CcaiProjectsClient,
 	decorators: [{
@@ -69659,7 +70397,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_CONTEXTS_CLIENT_SETTINGS = new InjectionToken("GRPC_CONTEXTS_CLIENT_SETTINGS");
@@ -69757,7 +70495,7 @@ var ContextsClient = class ContextsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ContextsClient,
 			deps: [
@@ -69766,7 +70504,7 @@ var ContextsClient = class ContextsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -69774,7 +70512,7 @@ var ContextsClient = class ContextsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ContextsClient,
 			providedIn: "any"
@@ -69783,7 +70521,7 @@ var ContextsClient = class ContextsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: ContextsClient,
 	decorators: [{
@@ -69805,7 +70543,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_ENTITY_TYPES_CLIENT_SETTINGS = new InjectionToken("GRPC_ENTITY_TYPES_CLIENT_SETTINGS");
@@ -70043,7 +70781,7 @@ var EntityTypesClient = class EntityTypesClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: EntityTypesClient,
 			deps: [
@@ -70052,7 +70790,7 @@ var EntityTypesClient = class EntityTypesClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -70060,7 +70798,7 @@ var EntityTypesClient = class EntityTypesClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: EntityTypesClient,
 			providedIn: "any"
@@ -70069,7 +70807,7 @@ var EntityTypesClient = class EntityTypesClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: EntityTypesClient,
 	decorators: [{
@@ -70091,7 +70829,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_INTENTS_CLIENT_SETTINGS = new InjectionToken("GRPC_INTENTS_CLIENT_SETTINGS");
@@ -70483,7 +71221,7 @@ var IntentsClient = class IntentsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: IntentsClient,
 			deps: [
@@ -70492,7 +71230,7 @@ var IntentsClient = class IntentsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -70500,7 +71238,7 @@ var IntentsClient = class IntentsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: IntentsClient,
 			providedIn: "any"
@@ -70509,7 +71247,7 @@ var IntentsClient = class IntentsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: IntentsClient,
 	decorators: [{
@@ -70531,7 +71269,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_LLM_EVALUATIONS_CLIENT_SETTINGS = new InjectionToken("GRPC_LLM_EVALUATIONS_CLIENT_SETTINGS");
@@ -71553,7 +72291,7 @@ var LlmEvaluationsClient = class LlmEvaluationsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: LlmEvaluationsClient,
 			deps: [
@@ -71562,7 +72300,7 @@ var LlmEvaluationsClient = class LlmEvaluationsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -71570,7 +72308,7 @@ var LlmEvaluationsClient = class LlmEvaluationsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: LlmEvaluationsClient,
 			providedIn: "any"
@@ -71579,7 +72317,7 @@ var LlmEvaluationsClient = class LlmEvaluationsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: LlmEvaluationsClient,
 	decorators: [{
@@ -71601,7 +72339,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var CaiLogSource;
@@ -74018,7 +74756,7 @@ var LogsClient = class LogsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: LogsClient,
 			deps: [
@@ -74027,7 +74765,7 @@ var LogsClient = class LogsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -74035,7 +74773,7 @@ var LogsClient = class LogsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: LogsClient,
 			providedIn: "any"
@@ -74044,7 +74782,7 @@ var LogsClient = class LogsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: LogsClient,
 	decorators: [{
@@ -74066,7 +74804,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_OPERATIONS_CLIENT_SETTINGS = new InjectionToken("GRPC_OPERATIONS_CLIENT_SETTINGS");
@@ -74192,7 +74930,7 @@ var OperationsClient = class OperationsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: OperationsClient,
 			deps: [
@@ -74201,7 +74939,7 @@ var OperationsClient = class OperationsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -74209,7 +74947,7 @@ var OperationsClient = class OperationsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: OperationsClient,
 			providedIn: "any"
@@ -74218,7 +74956,7 @@ var OperationsClient = class OperationsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: OperationsClient,
 	decorators: [{
@@ -74240,7 +74978,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_PROJECT_ROLES_CLIENT_SETTINGS = new InjectionToken("GRPC_PROJECT_ROLES_CLIENT_SETTINGS");
@@ -74324,7 +75062,7 @@ var ProjectRolesClient = class ProjectRolesClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ProjectRolesClient,
 			deps: [
@@ -74333,7 +75071,7 @@ var ProjectRolesClient = class ProjectRolesClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -74341,7 +75079,7 @@ var ProjectRolesClient = class ProjectRolesClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ProjectRolesClient,
 			providedIn: "any"
@@ -74350,7 +75088,7 @@ var ProjectRolesClient = class ProjectRolesClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: ProjectRolesClient,
 	decorators: [{
@@ -74372,7 +75110,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var GetIntentCountRequest = class GetIntentCountRequest {
@@ -74764,7 +75502,7 @@ var ProjectStatisticsClient = class ProjectStatisticsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ProjectStatisticsClient,
 			deps: [
@@ -74773,7 +75511,7 @@ var ProjectStatisticsClient = class ProjectStatisticsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -74781,7 +75519,7 @@ var ProjectStatisticsClient = class ProjectStatisticsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ProjectStatisticsClient,
 			providedIn: "any"
@@ -74790,7 +75528,7 @@ var ProjectStatisticsClient = class ProjectStatisticsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: ProjectStatisticsClient,
 	decorators: [{
@@ -74812,7 +75550,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var RagChunkMethod;
@@ -84223,7 +84961,7 @@ var RagsClient = class RagsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: RagsClient,
 			deps: [
@@ -84232,7 +84970,7 @@ var RagsClient = class RagsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -84240,7 +84978,7 @@ var RagsClient = class RagsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: RagsClient,
 			providedIn: "any"
@@ -84249,7 +84987,7 @@ var RagsClient = class RagsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: RagsClient,
 	decorators: [{
@@ -84271,7 +85009,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var GetUserProjectCountRequest = class GetUserProjectCountRequest {
@@ -84380,7 +85118,7 @@ var ServerStatisticsClient = class ServerStatisticsClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ServerStatisticsClient,
 			deps: [
@@ -84389,7 +85127,7 @@ var ServerStatisticsClient = class ServerStatisticsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -84397,7 +85135,7 @@ var ServerStatisticsClient = class ServerStatisticsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: ServerStatisticsClient,
 			providedIn: "any"
@@ -84406,7 +85144,7 @@ var ServerStatisticsClient = class ServerStatisticsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: ServerStatisticsClient,
 	decorators: [{
@@ -84428,7 +85166,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_SESSIONS_CLIENT_SETTINGS = new InjectionToken("GRPC_SESSIONS_CLIENT_SETTINGS");
@@ -85007,6 +85745,28 @@ var SessionsClient = class SessionsClient {
 					requestClass: ListAudioFilesRequest,
 					responseClass: ListAudioFilesResponse
 				});
+			},
+			listLlmAgentTeamRuns: (requestData, requestMetadata = new GrpcMetadata()) => {
+				return this.handler.handle({
+					type: GrpcCallType.unary,
+					client: this.client,
+					path: "/ondewo.nlu.Sessions/ListLlmAgentTeamRuns",
+					requestData,
+					requestMetadata,
+					requestClass: ListLlmAgentTeamRunsRequest,
+					responseClass: ListLlmAgentTeamRunsResponse
+				});
+			},
+			getLlmAgentTeamConfigSnapshot: (requestData, requestMetadata = new GrpcMetadata()) => {
+				return this.handler.handle({
+					type: GrpcCallType.unary,
+					client: this.client,
+					path: "/ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot",
+					requestData,
+					requestMetadata,
+					requestClass: GetLlmAgentTeamConfigSnapshotRequest,
+					responseClass: LlmAgentTeamConfigSnapshot
+				});
 			}
 		};
 		this.client = clientFactory.createClient("ondewo.nlu.Sessions", settings);
@@ -85167,10 +85927,16 @@ var SessionsClient = class SessionsClient {
 	listAudioFiles(requestData, requestMetadata = new GrpcMetadata()) {
 		return this.$raw.listAudioFiles(requestData, requestMetadata).pipe(throwStatusErrors(), takeMessages());
 	}
+	listLlmAgentTeamRuns(requestData, requestMetadata = new GrpcMetadata()) {
+		return this.$raw.listLlmAgentTeamRuns(requestData, requestMetadata).pipe(throwStatusErrors(), takeMessages());
+	}
+	getLlmAgentTeamConfigSnapshot(requestData, requestMetadata = new GrpcMetadata()) {
+		return this.$raw.getLlmAgentTeamConfigSnapshot(requestData, requestMetadata).pipe(throwStatusErrors(), takeMessages());
+	}
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: SessionsClient,
 			deps: [
@@ -85179,7 +85945,7 @@ var SessionsClient = class SessionsClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -85187,7 +85953,7 @@ var SessionsClient = class SessionsClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: SessionsClient,
 			providedIn: "any"
@@ -85196,7 +85962,7 @@ var SessionsClient = class SessionsClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: SessionsClient,
 	decorators: [{
@@ -85218,7 +85984,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const GRPC_USERS_CLIENT_SETTINGS = new InjectionToken("GRPC_USERS_CLIENT_SETTINGS");
@@ -85596,7 +86362,7 @@ var UsersClient = class UsersClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: UsersClient,
 			deps: [
@@ -85605,7 +86371,7 @@ var UsersClient = class UsersClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -85613,7 +86379,7 @@ var UsersClient = class UsersClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: UsersClient,
 			providedIn: "any"
@@ -85622,7 +86388,7 @@ var UsersClient = class UsersClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: UsersClient,
 	decorators: [{
@@ -85644,7 +86410,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var ReannotateEntitiesOptions;
@@ -87854,7 +88620,7 @@ var UtilitiesClient = class UtilitiesClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: UtilitiesClient,
 			deps: [
@@ -87863,7 +88629,7 @@ var UtilitiesClient = class UtilitiesClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -87871,7 +88637,7 @@ var UtilitiesClient = class UtilitiesClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: UtilitiesClient,
 			providedIn: "any"
@@ -87880,7 +88646,7 @@ var UtilitiesClient = class UtilitiesClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: UtilitiesClient,
 	decorators: [{
@@ -87902,7 +88668,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var PingRequest = class PingRequest {
@@ -88960,7 +89726,7 @@ var WebhookClient = class WebhookClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: WebhookClient,
 			deps: [
@@ -88969,7 +89735,7 @@ var WebhookClient = class WebhookClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -88977,7 +89743,7 @@ var WebhookClient = class WebhookClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: WebhookClient,
 			providedIn: "any"
@@ -88986,7 +89752,7 @@ var WebhookClient = class WebhookClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: WebhookClient,
 	decorators: [{
@@ -89008,7 +89774,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 var GetAnswerRequest = class GetAnswerRequest {
@@ -89987,7 +90753,7 @@ var QAClient = class QAClient {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: QAClient,
 			deps: [
@@ -89996,7 +90762,7 @@ var QAClient = class QAClient {
 					optional: true
 				},
 				{ token: GRPC_CLIENT_FACTORY },
-				{ token: i1.GrpcHandler }
+				{ token: GrpcHandler }
 			],
 			target: i0.ɵɵFactoryTarget.Injectable
 		});
@@ -90004,7 +90770,7 @@ var QAClient = class QAClient {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: QAClient,
 			providedIn: "any"
@@ -90013,7 +90779,7 @@ var QAClient = class QAClient {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: QAClient,
 	decorators: [{
@@ -90035,7 +90801,7 @@ i0.ɵɵngDeclareClassMetadata({
 				args: [GRPC_CLIENT_FACTORY]
 			}]
 		},
-		{ type: i1.GrpcHandler }
+		{ type: GrpcHandler }
 	]
 });
 const TOKEN_PROVIDER = new InjectionToken("ONDEWO_NLU_TOKEN_PROVIDER");
@@ -90724,7 +91490,7 @@ var KeycloakTokenProvider = class KeycloakTokenProvider {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: KeycloakTokenProvider,
 			deps: [],
@@ -90734,7 +91500,7 @@ var KeycloakTokenProvider = class KeycloakTokenProvider {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: KeycloakTokenProvider,
 			providedIn: "root"
@@ -90743,7 +91509,7 @@ var KeycloakTokenProvider = class KeycloakTokenProvider {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: KeycloakTokenProvider,
 	decorators: [{
@@ -90808,7 +91574,7 @@ var AuthGrpcInterceptor = class AuthGrpcInterceptor {
 	static {
 		this.ɵfac = i0.ɵɵngDeclareFactory({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: AuthGrpcInterceptor,
 			deps: [{ token: TOKEN_PROVIDER }],
@@ -90818,7 +91584,7 @@ var AuthGrpcInterceptor = class AuthGrpcInterceptor {
 	static {
 		this.ɵprov = i0.ɵɵngDeclareInjectable({
 			minVersion: "12.0.0",
-			version: "22.3.0",
+			version: "22.3.4",
 			ngImport: i0,
 			type: AuthGrpcInterceptor
 		});
@@ -90826,7 +91592,7 @@ var AuthGrpcInterceptor = class AuthGrpcInterceptor {
 };
 i0.ɵɵngDeclareClassMetadata({
 	minVersion: "12.0.0",
-	version: "22.3.0",
+	version: "22.3.4",
 	ngImport: i0,
 	type: AuthGrpcInterceptor,
 	decorators: [{ type: Injectable }],
@@ -90910,6 +91676,6 @@ function buildGrpcWebHost(config) {
 function warnInsecure(authority) {
 	console.warn(`ONDEWO gRPC-web: insecure http:// endpoint ${authority}; requests and bearer tokens are sent unencrypted. Use useSecureChannel: true (https://) outside local development.`);
 }
-export { AUTHORIZATION_HEADER, AddAudioFilesRequest, AddAudioFilesResponse, AddLlmEvaluationExampleRequest, AddLlmEvaluationExamplesRequest, AddLlmEvaluationExamplesResponse, AddNotificationsRequest, AddNotificationsResponse, AddSessionCommentRequest, AddSessionFeedbackRequest, AddSessionLabelsRequest, AddSessionStepFeedbackRequest, AddTrainingPhrasesFromCSVRequest, AddTrainingPhrasesRequest, AddTrainingPhrasesResponse, AddUserToProjectRequest, Agent, AgentOfUserWithOwner, AgentSorting, AgentStatus, AgentView, AgentWithOwner, AgentsClient, AiServicesClient, AltSentence, AltTrainingPhrase, ApplyLlmEvaluationAbRolloutRequest, AudioEncoding, AudioFileResource, AudioFileResourceType, AuthGrpcInterceptor, BEARER_PREFIX, BROWSER_UNSUPPORTED_TLS_FIELDS, BackgroundWorkPolicy, BatchCreateEntitiesRequest, BatchCreateParametersRequest, BatchCreateResponseMessagesRequest, BatchCreateTrainingPhrasesRequest, BatchDeleteEntitiesRequest, BatchDeleteEntitiesResponse, BatchDeleteEntityTypesRequest, BatchDeleteIntentsRequest, BatchDeleteParametersRequest, BatchDeleteParametersResponse, BatchDeleteResponseMessagesRequest, BatchDeleteResponseMessagesResponse, BatchDeleteTrainingPhrasesRequest, BatchDeleteTrainingPhrasesResponse, BatchEntitiesResponse, BatchGetEntitiesRequest, BatchGetParametersRequest, BatchGetResponseMessagesRequest, BatchGetTrainingPhrasesRequest, BatchParametersStatusResponse, BatchResponseMessagesStatusResponse, BatchTrainingPhrasesStatusResponse, BatchUpdateEntitiesRequest, BatchUpdateEntityTypesRequest, BatchUpdateEntityTypesResponse, BatchUpdateIntentsRequest, BatchUpdateIntentsResponse, BatchUpdateParametersRequest, BatchUpdateResponseMessagesRequest, BatchUpdateTrainingPhrasesRequest, BertAugEnrichmentConfig, BuildCacheRequest, CONSOLE_KEYCLOAK_LOGGER, CaiLogCaptureState, CaiLogEntry, CaiLogExportFormat, CaiLogFilter, CaiLogFilterField, CaiLogSource, CaiLogStream, CaiLogStreamChannel, CaiLogStreamEndReason, CancelLlmEvaluationExperimentRequest, CancelOperationRequest, CancelTurn, CcaiProject, CcaiProjectSorting, CcaiProjectStatus, CcaiProjectView, CcaiProjectsClient, CcaiService, CcaiServiceFilter, CcaiServiceList, CcaiServiceProvider, CcaiServiceType, ClassifyIntentsRequest, ClassifyIntentsResponse, CleanAllEntityTypesRequest, CleanAllEntityTypesResponse, CleanAllIntentsRequest, CleanAllIntentsResponse, CleanEntityTypeRequest, CleanEntityTypeResponse, CleanIntentRequest, CleanIntentResponse, Comment, CompareLlmEvaluationExperimentsRequest, ComparisonOperator, Context, ContextFilter, ContextsClient, CreateAgentRequest, CreateCcaiProjectRequest, CreateCcaiProjectResponse, CreateContextRequest, CreateEntityRequest, CreateEntityTypeRequest, CreateIntentRequest, CreateLlmEvaluationAbExperimentRequest, CreateLlmEvaluationDatasetRequest, CreateLlmEvaluationExamplesFromSessionRequest, CreateLlmEvaluationExamplesFromSessionResponse, CreateLlmEvaluationOnlineConfigRequest, CreateLlmEvaluationReleaseGateRequest, CreateLlmEvaluationReportRequest, CreateLlmEvaluationScheduleRequest, CreateLlmEvaluationScorecardRequest, CreateProjectRoleRequest, CreateProjectTechnicalUserRequest, CreateProjectTechnicalUserResponse, CreateServerRoleRequest, CreateSessionEntityTypeRequest, CreateSessionRequest, CreateSessionReviewRequest, CreateSessionStepRequest, CreateUserRequest, CustomHttpPattern, CustomPlatformInfo, DEFAULT_KEYCLOAK_TIMINGS, DataEnrichmentConfig, DefaultProjectRole, DefaultServerRole, DeleteAgentRequest, DeleteAllContextsRequest, DeleteAllUserPreferencesRequest, DeleteAudioFilesRequest, DeleteAudioFilesResponse, DeleteCcaiProjectRequest, DeleteCcaiProjectResponse, DeleteContextRequest, DeleteEntityRequest, DeleteEntityStatus, DeleteEntityTypeRequest, DeleteIntentRequest, DeleteLlmEvaluationAbExperimentRequest, DeleteLlmEvaluationDatasetRequest, DeleteLlmEvaluationExampleRequest, DeleteLlmEvaluationExperimentRequest, DeleteLlmEvaluationFeedbackRequest, DeleteLlmEvaluationOnlineConfigRequest, DeleteLlmEvaluationReleaseGateRequest, DeleteLlmEvaluationReportRequest, DeleteLlmEvaluationScheduleRequest, DeleteLlmEvaluationScorecardRequest, DeleteLogsRequest, DeleteLogsResponse, DeleteNotificationsRequest, DeleteOperationRequest, DeleteProjectRoleRequest, DeleteProjectTechnicalUserRequest, DeleteResourcesRequest, DeleteServerRoleRequest, DeleteSessionCommentsRequest, DeleteSessionEntityTypeRequest, DeleteSessionFeedbackRequest, DeleteSessionLabelsRequest, DeleteSessionRequest, DeleteSessionStepRequest, DeleteUserPreferencesRequest, DeleteUserPreferencesResponse, DeleteUserRequest, DetectIntentRequest, DetectIntentResponse, DetectedIntent, DiscardDraft, DocumentFileResource, EntityDetected, EntityEnrichmentConfig, EntityStatus, EntityType, EntityTypeBatch, EntityTypeCategory, EntityTypeFuzzyNerConfig, EntityTypeSorting, EntityTypeUpdate, EntityTypeView, EntityTypesClient, EntityValueSorting, EventInput, ExportAgentRequest, ExportAgentResponse, ExportBenchmarkAgentRequest, ExportBenchmarkAgentResponse, ExportLogsRequest, ExportLogsResponse, ExportResourcesRequest, ExportResourcesResponse, ExtractEntitiesFuzzyRequest, ExtractEntitiesRequest, ExtractEntitiesResponse, FeedbackAuthorType, FeedbackBreakdownBucket, FeedbackFilter, FeedbackRating, FeedbackScope, FeedbackStatistics, FeedbackTimeGranularity, FeedbackTimeSeriesBucket, FileResource, FullTextSearchRequest, FullTextSearchResponseEntity, FullTextSearchResponseEntitySynonym, FullTextSearchResponseEntityType, FullTextSearchResponseIntent, FullTextSearchResponseIntentContextIn, FullTextSearchResponseIntentContextOut, FullTextSearchResponseIntentParameters, FullTextSearchResponseIntentResponse, FullTextSearchResponseIntentTags, FullTextSearchResponseIntentUsersays, GLOBAL_KEYCLOAK_SCHEDULER, GPT2EnrichmentConfig, GRPC_AGENTS_CLIENT_SETTINGS, GRPC_AI_SERVICES_CLIENT_SETTINGS, GRPC_CCAI_PROJECTS_CLIENT_SETTINGS, GRPC_CONTEXTS_CLIENT_SETTINGS, GRPC_ENTITY_TYPES_CLIENT_SETTINGS, GRPC_INTENTS_CLIENT_SETTINGS, GRPC_LLM_EVALUATIONS_CLIENT_SETTINGS, GRPC_LOGS_CLIENT_SETTINGS, GRPC_OPERATIONS_CLIENT_SETTINGS, GRPC_PROJECT_ROLES_CLIENT_SETTINGS, GRPC_PROJECT_STATISTICS_CLIENT_SETTINGS, GRPC_QA_CLIENT_SETTINGS, GRPC_RAGS_CLIENT_SETTINGS, GRPC_SERVER_STATISTICS_CLIENT_SETTINGS, GRPC_SESSIONS_CLIENT_SETTINGS, GRPC_USERS_CLIENT_SETTINGS, GRPC_UTILITIES_CLIENT_SETTINGS, GRPC_WEBHOOK_CLIENT_SETTINGS, GenerateResponsesRequest, GenerateResponsesResponse, GenerateUserSaysRequest, GenerateUserSaysResponse, GetAgentRequest, GetAgentStatisticsRequest, GetAgentStatisticsResponse, GetAllIntentTagsRequest, GetAlternativeSentencesRequest, GetAlternativeSentencesResponse, GetAlternativeTrainingPhrasesRequest, GetAlternativeTrainingPhrasesResponse, GetAnswerRequest, GetAnswerResponse, GetAudioFileOfSessionRequest, GetAudioFilesRequest, GetAudioFilesResponse, GetCcaiProjectRequest, GetCcaiServiceRequest, GetContextRequest, GetEntityRequest, GetEntityTypeCountRequest, GetEntityTypeRequest, GetFeedbackStatisticsRequest, GetFeedbackStatisticsResponse, GetFeedbackStatisticsTimeSeriesRequest, GetFeedbackStatisticsTimeSeriesResponse, GetIntentCountRequest, GetIntentRequest, GetIntentTagsRequest, GetIntentTagsResponse, GetLatestSessionReviewRequest, GetLlmEvaluationAbExperimentRequest, GetLlmEvaluationAbExperimentResultsRequest, GetLlmEvaluationAbExperimentResultsResponse, GetLlmEvaluationAbRolloutDecisionRequest, GetLlmEvaluationAbRolloutRecommendationRequest, GetLlmEvaluationAnnotationQueueItemRequest, GetLlmEvaluationDatasetRequest, GetLlmEvaluationExampleRequest, GetLlmEvaluationExperimentRequest, GetLlmEvaluationOnlineConfigRequest, GetLlmEvaluationOnlineResultRequest, GetLlmEvaluationProjectSettingsRequest, GetLlmEvaluationReleaseGateRequest, GetLlmEvaluationReleaseGateRunRequest, GetLlmEvaluationReportRequest, GetLlmEvaluationScheduleRequest, GetLlmEvaluationScorecardRequest, GetLogStreamRequest, GetModelStatusesRequest, GetModelStatusesResponse, GetNotificationRequest, GetOperationRequest, GetPlatformInfoResponse, GetPlatformMappingRequest, GetProjectConfigRequest, GetProjectConfigResponse, GetProjectElementStatRequest, GetProjectRoleRequest, GetProjectStatRequest, GetRemoteOperationContainerLogsRequest, GetRemoteOperationContainerLogsResponse, GetRemoteOperationContainerStatusRequest, GetServerRoleRequest, GetServerStateResponse, GetSessionEntityTypeRequest, GetSessionFeedbackRequest, GetSessionRequest, GetSessionReviewRequest, GetSessionStepRequest, GetSessionsStatisticsRequest, GetSessionsStatisticsResponse, GetSessionsStatisticsTimeSeriesRequest, GetSessionsStatisticsTimeSeriesResponse, GetSynonymsRequest, GetSynonymsResponse, GetUserPreferencesRequest, GetUserPreferencesResponse, GetUserProjectCountRequest, GetUserRequest, GetWarmTransferIntroOutcomeRequest, GloVeEnrichmentConfig, GrpcWebEndpointError, HTTP_TIMEOUT_IN_S, HeardMessage, HeardReport, HeardTextPrecision, Http, HttpRule, ImageFileResource, ImportAgentRequest, InitiationProtocol, InputAudioConfig, Intent, IntentAlgorithms, IntentBatch, IntentCategory, IntentClassified, IntentSorting, IntentTagRequest, IntentUpdate, IntentView, IntentsClient, InterruptTurnRequest, InterruptTurnResponse, KEYCLOAK_TOKEN_PROVIDER_CONFIG, KeyValuePair, KeycloakAuthenticationError, KeycloakTokenProvider, KeycloakTokenSession, KeycloakTransportError, LatLng, ListAccountIdsOfAllSessionsRequest, ListAccountIdsResponse, ListAgentsOfUserResponse, ListAgentsRequest, ListAgentsResponse, ListAudioFilesRequest, ListAudioFilesResponse, ListCcaiProjectsRequest, ListCcaiProjectsResponse, ListContextsRequest, ListContextsResponse, ListDatastreamIdsOfAllSessionsRequest, ListDatastreamIdsResponse, ListEntitiesRequest, ListEntitiesResponse, ListEntityTypesRequest, ListEntityTypesResponse, ListIdentifiedUserIdsOfAllSessionsRequest, ListIdentifiedUserIdsResponse, ListInputContextsOfAllSessionsRequest, ListInputContextsResponse, ListIntentsRequest, ListIntentsResponse, ListLanguageCodesOfAllSessionsRequest, ListLanguageCodesResponse, ListLlmEvaluationAbExperimentsRequest, ListLlmEvaluationAbExperimentsResponse, ListLlmEvaluationAbRolloutDecisionsRequest, ListLlmEvaluationAbRolloutDecisionsResponse, ListLlmEvaluationAnnotationQueueItemsRequest, ListLlmEvaluationAnnotationQueueItemsResponse, ListLlmEvaluationDatasetsRequest, ListLlmEvaluationDatasetsResponse, ListLlmEvaluationEvaluatorsRequest, ListLlmEvaluationEvaluatorsResponse, ListLlmEvaluationExamplesRequest, ListLlmEvaluationExamplesResponse, ListLlmEvaluationExperimentsRequest, ListLlmEvaluationExperimentsResponse, ListLlmEvaluationFeedbackRequest, ListLlmEvaluationFeedbackResponse, ListLlmEvaluationOnlineConfigsRequest, ListLlmEvaluationOnlineConfigsResponse, ListLlmEvaluationOnlineResultsRequest, ListLlmEvaluationOnlineResultsResponse, ListLlmEvaluationReleaseGateRunsRequest, ListLlmEvaluationReleaseGateRunsResponse, ListLlmEvaluationReleaseGatesRequest, ListLlmEvaluationReleaseGatesResponse, ListLlmEvaluationReportsRequest, ListLlmEvaluationReportsResponse, ListLlmEvaluationSchedulesRequest, ListLlmEvaluationSchedulesResponse, ListLlmEvaluationScorecardsRequest, ListLlmEvaluationScorecardsResponse, ListLlmModelsRequest, ListLlmModelsResponse, ListLogStreamsRequest, ListLogStreamsResponse, ListLogsRequest, ListLogsResponse, ListMatchedEntityTypesOfAllSessionsRequest, ListMatchedEntityTypesResponse, ListMatchedIntentsOfAllSessionsRequest, ListMatchedIntentsResponse, ListNotificationsRequest, ListNotificationsResponse, ListOperationsRequest, ListOperationsResponse, ListOriginIdsOfAllSessionsRequest, ListOriginIdsResponse, ListOutputContextsOfAllSessionsRequest, ListOutputContextsResponse, ListParametersRequest, ListParametersResponse, ListPlatformsOfAllSessionsRequest, ListPlatformsResponse, ListProjectIdsResponse, ListProjectPermissionsRequest, ListProjectPermissionsResponse, ListProjectRolesRequest, ListProjectRolesResponse, ListProjectTechnicalUsersRequest, ListProjectTechnicalUsersResponse, ListPropertyIdsOfAllSessionsRequest, ListPropertyIdsResponse, ListRemoteOperationContainersRequest, ListRemoteOperationContainersResponse, ListResponseMessagesRequest, ListResponseMessagesResponse, ListServerPermissionsRequest, ListServerPermissionsResponse, ListServerRolesRequest, ListServerRolesResponse, ListSessionCommentsOfAllSessionsRequest, ListSessionCommentsRequest, ListSessionCommentsResponse, ListSessionEntityTypesRequest, ListSessionEntityTypesResponse, ListSessionFeedbackOfAllSessionsRequest, ListSessionFeedbackRequest, ListSessionFeedbackResponse, ListSessionLabelsOfAllSessionsRequest, ListSessionLabelsRequest, ListSessionLabelsResponse, ListSessionReviewsRequest, ListSessionReviewsResponse, ListSessionsRequest, ListSessionsResponse, ListTagsOfAllSessionsRequest, ListTagsResponse, ListTrainingPhrasesRequest, ListTrainingPhrasesResponse, ListTrainingPhrasesofIntentsWithEnrichmentRequest, ListTrainingPhrasesofIntentsWithEnrichmentResponse, ListUserIdsOfAllSessionsRequest, ListUserIdsResponse, ListUserInfosResponse, ListUserPreferencesRequest, ListUserPreferencesResponse, ListUsersInProjectRequest, ListUsersInProjectResponse, ListUsersRequest, ListUsersResponse, LlmAgentNodeEvent, LlmAgentNodePhase, LlmAgentUsage, LlmBaseUrlUsage, LlmCacheStats, LlmCallFinishedEvent, LlmCallStartedEvent, LlmCcaiServiceUsage, LlmEnrichmentConfig, LlmErrorStat, LlmErrorStats, LlmEvaluationAbExperiment, LlmEvaluationAbExperimentFilter, LlmEvaluationAbExperimentStatus, LlmEvaluationAbOptimizeMetric, LlmEvaluationAbRolloutDecision, LlmEvaluationAbRolloutDecisionFilter, LlmEvaluationAbRolloutRecommendation, LlmEvaluationAbTrafficConfig, LlmEvaluationAbVariant, LlmEvaluationAbVariantResult, LlmEvaluationAnnotationQueueItem, LlmEvaluationAnnotationQueueItemFilter, LlmEvaluationAnnotationStatus, LlmEvaluationComparison, LlmEvaluationDataset, LlmEvaluationDatasetFilter, LlmEvaluationDatasetType, LlmEvaluationEvaluatorCategory, LlmEvaluationEvaluatorParameterSpec, LlmEvaluationEvaluatorRun, LlmEvaluationEvaluatorSpec, LlmEvaluationEvaluatorType, LlmEvaluationExample, LlmEvaluationExampleExtractionMode, LlmEvaluationExampleFilter, LlmEvaluationExperiment, LlmEvaluationExperimentFilter, LlmEvaluationExperimentKind, LlmEvaluationExperimentStatus, LlmEvaluationFeedback, LlmEvaluationFeedbackFilter, LlmEvaluationJudgeConfig, LlmEvaluationOnlineConfig, LlmEvaluationOnlineConfigFilter, LlmEvaluationOnlineResult, LlmEvaluationOnlineResultFilter, LlmEvaluationOnlineSessionFilter, LlmEvaluationPairwiseResult, LlmEvaluationProjectSettings, LlmEvaluationReleaseGate, LlmEvaluationReleaseGateCheck, LlmEvaluationReleaseGateFilter, LlmEvaluationReleaseGateRun, LlmEvaluationReleaseGateRunFilter, LlmEvaluationReleaseGateSafetyConfig, LlmEvaluationReleaseGateThresholds, LlmEvaluationReleaseGateVerdict, LlmEvaluationReport, LlmEvaluationReportFilter, LlmEvaluationSchedule, LlmEvaluationScheduleAction, LlmEvaluationScheduleFilter, LlmEvaluationScorecard, LlmEvaluationScorecardComponent, LlmEvaluationScorecardFilter, LlmEvaluationSimulationKind, LlmEvaluationSimulationPersona, LlmEvaluationTurnResult, LlmEvaluationsClient, LlmFinishReasonStat, LlmGenerateRequest, LlmGenerateResponse, LlmLatencyStats, LlmModel, LlmModelUsage, LlmProviderUsage, LlmReasoningEffortStat, LlmRetrievalMetadata, LlmRetrievedChunk, LlmSafetyAssessment, LlmSafetyCategoryStat, LlmSafetyFinding, LlmSafetyLocation, LlmSafetyStats, LlmTelemetry, LlmTelemetryReport, LlmTelemetryTimeSeriesBucket, LlmThinkingDeltaEvent, LlmThinkingMetadata, LlmTokenUsage, LlmTokenUsageUpdateEvent, LlmToolCallFinishedEvent, LlmToolCallMetadata, LlmToolCallStartedEvent, LlmToolUsage, LogEntry, LogSeverity, LogsClient, MAX_ERROR_BODY_CHARS, MAX_REFRESH_RETRY_EXPONENT, MIN_REFRESH_DELAY_IN_S, MigrateAgentRequest, Mode, ModelStatus, Notification, NotificationFilter, NotificationFlaggedStatus, NotificationOrigin, NotificationReadStatus, NotificationType, NotificationVisibility, Operation, OperationFilter, OperationMetadata, OperationsClient, OptimizeRankingMatchRequest, OptimizeRankingMatchResponse, OriginalDetectIntentRequest, PingRequest, PingResponse, PlatformMapping, PrepareWarmTransferIntroRequest, PrepareWarmTransferIntroResponse, ProjectRole, ProjectRoleView, ProjectRolesClient, ProjectStatisticsClient, ProjectTechnicalUser, PromoteLlmEvaluationAnnotationQueueItemRequest, PromoteLlmEvaluationAnnotationQueueItemResponse, QAClient, QueryInput, QueryParameters, QueryResult, REDACTED, REFRESH_RETRY_BASE_DELAY_IN_S, REFRESH_RETRY_MAX_DELAY_IN_S, REFRESH_SKEW_IN_S, RagAddCrawlerResultsToDatasetsRequest, RagChunk, RagChunkMethod, RagComparisonOperator, RagCrawler, RagCrawlerAuth, RagCrawlerAuthenticationExecutionType, RagCrawlerBrowserConfig, RagCrawlerConcurrencyConfig, RagCrawlerConfig, RagCrawlerContentResult, RagCrawlerContentScope, RagCrawlerCookie, RagCrawlerCrawlStrategy, RagCrawlerDeepCrawlerConfig, RagCrawlerDensityPruning, RagCrawlerExecutionInfo, RagCrawlerFilters, RagCrawlerHtmlAuth, RagCrawlerHttpAuth, RagCrawlerIncrementalConfig, RagCrawlerMetaDataExtractor, RagCrawlerMetaDataExtractorType, RagCrawlerPruningThresholdType, RagCrawlerResult, RagCrawlerResultsConfig, RagCrawlerRetryConfig, RagCrawlerSeedUrlFilters, RagCrawlerSelectorType, RagCrawlerSources, RagCrawlerStatusFilter, RagCreateCrawlerRequest, RagCreateDatasetRequest, RagDataset, RagDatasetList, RagDatasetParsingStatus, RagDeleteCrawlerRequest, RagDeleteCrawlerResponse, RagDeleteCrawlerRunsRequest, RagDeleteCrawlerRunsResponse, RagDeleteCrawlersRequest, RagDeleteCrawlersResponse, RagDeleteDocumentsRequest, RagDeleteRequest, RagDocAgg, RagDocument, RagDocumentIdsRequest, RagDocumentList, RagDocumentStatus, RagDocumentType, RagDownloadDocumentRequest, RagFileChunk, RagFileMetadata, RagGetCrawlerAttachedDatasetsRequest, RagGetCrawlerAttachedDatasetsResponse, RagGetCrawlerRequest, RagGetCrawlerResultRequest, RagGetCrawlerResultsRequest, RagGetCrawlerResultsResponse, RagGetCrawlerRunLogsRequest, RagGetCrawlerRunLogsResponse, RagGetCrawlerRunRequest, RagGraphRagConfig, RagGraphRagMethod, RagListCrawlerRunsRequest, RagListCrawlerRunsResponse, RagListCrawlersRequest, RagListCrawlersResponse, RagListDatasetsRequest, RagListDocumentsRequest, RagLogic, RagMetadataCondition, RagMetadataConditions, RagParserConfig, RagPartialSuccess, RagRaptorConfig, RagRemoveCrawlerResultsFromDatasetsRequest, RagRetrievalRequest, RagRetrievalResponse, RagStartCrawlerRequest, RagStopCrawlerRequest, RagStopCrawlerResponse, RagUpdateCrawlerRequest, RagUpdateDatasetRequest, RagUpdateDocumentRequest, RagUploadDocumentRequest, RagVariantConfig, RagsClient, RankingMatchOptimizationConfig, ReannotateEntitiesOptions, ReasoningEffort, ReferencedChunk, ReindexAgentRequest, RemoteOperationContainer, RemoteOperationContainerLifecycleState, RemoteOperationContainerLogLine, RemoteOperationContainerStatus, RemoveUserFromProjectRequest, ReportFormat, ReportType, ResourceView, RestoreAgentRequest, RotateProjectTechnicalUserPasswordRequest, RotateProjectTechnicalUserPasswordResponse, RunLlmEvaluationExperimentRequest, RunLlmEvaluationReleaseGateRequest, RunScraperRequest, RunScraperResponse, RunTrainingResponse, S2tTranscription, ServerRole, ServerStatisticsClient, Session, SessionEntityType, SessionFeedback, SessionFilter, SessionInfo, SessionReview, SessionReviewStep, SessionStep, SessionStepInterruption, SessionStepInterruptionPhase, SessionsClient, SessionsReportType, SetAgentStatusRequest, SetNotificationsFlaggedStatusRequest, SetNotificationsReadStatusRequest, SetResourcesRequest, SetUserPreferencesRequest, SetUserPreferencesResponse, SimulateLlmEvaluationConversationsRequest, SortingMode, StartLlmEvaluationAbExperimentRequest, StatResponse, Status, StopLlmEvaluationAbExperimentRequest, StreamLogsRequest, StreamLogsResponse, StreamNotificationsRequest, StreamRemoteOperationContainerLogsRequest, StreamingDetectIntentRequest, StreamingDetectIntentResponse, StreamingLlmGenerateResponse, StreamingRecognitionResult, StringUpdate, SubmitLlmEvaluationFeedbackRequest, Synonym, TOKEN_PROVIDER, TextInput, ThesaurusEnrichmentConfig, TrainAgentRequest, TrainingPhraseCleanerOptions, TrainingPhraseStatus, TranscriptionType, TurnControl, TurnControlAck, TurnControlAckStatus, TurnInterruptionReason, UpdateAgentRequest, UpdateCcaiProjectRequest, UpdateCcaiProjectResponse, UpdateContextRequest, UpdateDatabaseRequest, UpdateDatabaseResponse, UpdateEntityRequest, UpdateEntityTypeRequest, UpdateIntentRequest, UpdateLlmEvaluationAbExperimentRequest, UpdateLlmEvaluationAnnotationQueueItemRequest, UpdateLlmEvaluationDatasetRequest, UpdateLlmEvaluationExampleRequest, UpdateLlmEvaluationExperimentRequest, UpdateLlmEvaluationFeedbackRequest, UpdateLlmEvaluationOnlineConfigRequest, UpdateLlmEvaluationProjectSettingsRequest, UpdateLlmEvaluationReleaseGateRequest, UpdateLlmEvaluationScheduleRequest, UpdateLlmEvaluationScorecardRequest, UpdateNotificationRequest, UpdateProjectRoleRequest, UpdateServerRoleRequest, UpdateSessionCommentsRequest, UpdateSessionEntityTypeRequest, UpdateSessionFeedbackRequest, UpdateSessionStepRequest, UpdateUserRequest, UrlFilter, User, UserInProject, UserInfo, UsersClient, UtilitiesClient, ValidateEmbeddedRegexRequest, ValidateEmbeddedRegexResponse, ValidateRegexRequest, ValidateRegexResponse, VideoFileResource, WarmTransferAgentLexicon, WarmTransferAgentSettings, WarmTransferAgentTexts, WarmTransferIntroConfig, WarmTransferIntroDecidedBy, WarmTransferIntroDecision, WarmTransferIntroOutcome, WarmTransferIntroStage, WarmTransferIntroTextSource, WebhookClient, WebhookRequest, WebhookResponse, Word2VecEnrichmentConfig, WordNetAugEnrichmentConfig, XLNetAugEnrichmentConfig, acquireKeycloakTokenSession, authHttpInterceptor, backoffDelayInS, buildBearerValue, buildGrpcWebHost, keycloakSessionRegistryKey, provideOndewoNluAuth, redactSecret, resolveBearerValue, resolveToken };
+export { AUTHORIZATION_HEADER, AddAudioFilesRequest, AddAudioFilesResponse, AddLlmEvaluationExampleRequest, AddLlmEvaluationExamplesRequest, AddLlmEvaluationExamplesResponse, AddNotificationsRequest, AddNotificationsResponse, AddSessionCommentRequest, AddSessionFeedbackRequest, AddSessionLabelsRequest, AddSessionStepFeedbackRequest, AddTrainingPhrasesFromCSVRequest, AddTrainingPhrasesRequest, AddTrainingPhrasesResponse, AddUserToProjectRequest, Agent, AgentOfUserWithOwner, AgentSorting, AgentStatus, AgentView, AgentWithOwner, AgentsClient, AiServicesClient, AltSentence, AltTrainingPhrase, ApplyLlmEvaluationAbRolloutRequest, AudioEncoding, AudioFileResource, AudioFileResourceType, AuthGrpcInterceptor, BEARER_PREFIX, BROWSER_UNSUPPORTED_TLS_FIELDS, BackgroundWorkPolicy, BatchCreateEntitiesRequest, BatchCreateParametersRequest, BatchCreateResponseMessagesRequest, BatchCreateTrainingPhrasesRequest, BatchDeleteEntitiesRequest, BatchDeleteEntitiesResponse, BatchDeleteEntityTypesRequest, BatchDeleteIntentsRequest, BatchDeleteParametersRequest, BatchDeleteParametersResponse, BatchDeleteResponseMessagesRequest, BatchDeleteResponseMessagesResponse, BatchDeleteTrainingPhrasesRequest, BatchDeleteTrainingPhrasesResponse, BatchEntitiesResponse, BatchGetEntitiesRequest, BatchGetParametersRequest, BatchGetResponseMessagesRequest, BatchGetTrainingPhrasesRequest, BatchParametersStatusResponse, BatchResponseMessagesStatusResponse, BatchTrainingPhrasesStatusResponse, BatchUpdateEntitiesRequest, BatchUpdateEntityTypesRequest, BatchUpdateEntityTypesResponse, BatchUpdateIntentsRequest, BatchUpdateIntentsResponse, BatchUpdateParametersRequest, BatchUpdateResponseMessagesRequest, BatchUpdateTrainingPhrasesRequest, BertAugEnrichmentConfig, BuildCacheRequest, CONSOLE_KEYCLOAK_LOGGER, CaiLogCaptureState, CaiLogEntry, CaiLogExportFormat, CaiLogFilter, CaiLogFilterField, CaiLogSource, CaiLogStream, CaiLogStreamChannel, CaiLogStreamEndReason, CancelLlmEvaluationExperimentRequest, CancelOperationRequest, CancelTurn, CcaiProject, CcaiProjectSorting, CcaiProjectStatus, CcaiProjectView, CcaiProjectsClient, CcaiService, CcaiServiceFilter, CcaiServiceList, CcaiServiceProvider, CcaiServiceType, ClassifyIntentsRequest, ClassifyIntentsResponse, CleanAllEntityTypesRequest, CleanAllEntityTypesResponse, CleanAllIntentsRequest, CleanAllIntentsResponse, CleanEntityTypeRequest, CleanEntityTypeResponse, CleanIntentRequest, CleanIntentResponse, Comment, CompareLlmEvaluationExperimentsRequest, ComparisonOperator, Context, ContextFilter, ContextsClient, CreateAgentRequest, CreateCcaiProjectRequest, CreateCcaiProjectResponse, CreateContextRequest, CreateEntityRequest, CreateEntityTypeRequest, CreateIntentRequest, CreateLlmEvaluationAbExperimentRequest, CreateLlmEvaluationDatasetRequest, CreateLlmEvaluationExamplesFromSessionRequest, CreateLlmEvaluationExamplesFromSessionResponse, CreateLlmEvaluationOnlineConfigRequest, CreateLlmEvaluationReleaseGateRequest, CreateLlmEvaluationReportRequest, CreateLlmEvaluationScheduleRequest, CreateLlmEvaluationScorecardRequest, CreateProjectRoleRequest, CreateProjectTechnicalUserRequest, CreateProjectTechnicalUserResponse, CreateServerRoleRequest, CreateSessionEntityTypeRequest, CreateSessionRequest, CreateSessionReviewRequest, CreateSessionStepRequest, CreateUserRequest, CustomHttpPattern, CustomPlatformInfo, DEFAULT_KEYCLOAK_TIMINGS, DataEnrichmentConfig, DefaultProjectRole, DefaultServerRole, DeleteAgentRequest, DeleteAllContextsRequest, DeleteAllUserPreferencesRequest, DeleteAudioFilesRequest, DeleteAudioFilesResponse, DeleteCcaiProjectRequest, DeleteCcaiProjectResponse, DeleteContextRequest, DeleteEntityRequest, DeleteEntityStatus, DeleteEntityTypeRequest, DeleteIntentRequest, DeleteLlmEvaluationAbExperimentRequest, DeleteLlmEvaluationDatasetRequest, DeleteLlmEvaluationExampleRequest, DeleteLlmEvaluationExperimentRequest, DeleteLlmEvaluationFeedbackRequest, DeleteLlmEvaluationOnlineConfigRequest, DeleteLlmEvaluationReleaseGateRequest, DeleteLlmEvaluationReportRequest, DeleteLlmEvaluationScheduleRequest, DeleteLlmEvaluationScorecardRequest, DeleteLogsRequest, DeleteLogsResponse, DeleteNotificationsRequest, DeleteOperationRequest, DeleteProjectRoleRequest, DeleteProjectTechnicalUserRequest, DeleteResourcesRequest, DeleteServerRoleRequest, DeleteSessionCommentsRequest, DeleteSessionEntityTypeRequest, DeleteSessionFeedbackRequest, DeleteSessionLabelsRequest, DeleteSessionRequest, DeleteSessionStepRequest, DeleteUserPreferencesRequest, DeleteUserPreferencesResponse, DeleteUserRequest, DetectIntentRequest, DetectIntentResponse, DetectedIntent, DiscardDraft, DocumentFileResource, EntityDetected, EntityEnrichmentConfig, EntityStatus, EntityType, EntityTypeBatch, EntityTypeCategory, EntityTypeFuzzyNerConfig, EntityTypeSorting, EntityTypeUpdate, EntityTypeView, EntityTypesClient, EntityValueSorting, EventInput, ExportAgentRequest, ExportAgentResponse, ExportBenchmarkAgentRequest, ExportBenchmarkAgentResponse, ExportLogsRequest, ExportLogsResponse, ExportResourcesRequest, ExportResourcesResponse, ExtractEntitiesFuzzyRequest, ExtractEntitiesRequest, ExtractEntitiesResponse, FeedbackAuthorType, FeedbackBreakdownBucket, FeedbackFilter, FeedbackRating, FeedbackScope, FeedbackStatistics, FeedbackTimeGranularity, FeedbackTimeSeriesBucket, FileResource, FullTextSearchRequest, FullTextSearchResponseEntity, FullTextSearchResponseEntitySynonym, FullTextSearchResponseEntityType, FullTextSearchResponseIntent, FullTextSearchResponseIntentContextIn, FullTextSearchResponseIntentContextOut, FullTextSearchResponseIntentParameters, FullTextSearchResponseIntentResponse, FullTextSearchResponseIntentTags, FullTextSearchResponseIntentUsersays, GLOBAL_KEYCLOAK_SCHEDULER, GPT2EnrichmentConfig, GRPC_AGENTS_CLIENT_SETTINGS, GRPC_AI_SERVICES_CLIENT_SETTINGS, GRPC_CCAI_PROJECTS_CLIENT_SETTINGS, GRPC_CONTEXTS_CLIENT_SETTINGS, GRPC_ENTITY_TYPES_CLIENT_SETTINGS, GRPC_INTENTS_CLIENT_SETTINGS, GRPC_LLM_EVALUATIONS_CLIENT_SETTINGS, GRPC_LOGS_CLIENT_SETTINGS, GRPC_OPERATIONS_CLIENT_SETTINGS, GRPC_PROJECT_ROLES_CLIENT_SETTINGS, GRPC_PROJECT_STATISTICS_CLIENT_SETTINGS, GRPC_QA_CLIENT_SETTINGS, GRPC_RAGS_CLIENT_SETTINGS, GRPC_SERVER_STATISTICS_CLIENT_SETTINGS, GRPC_SESSIONS_CLIENT_SETTINGS, GRPC_USERS_CLIENT_SETTINGS, GRPC_UTILITIES_CLIENT_SETTINGS, GRPC_WEBHOOK_CLIENT_SETTINGS, GenerateResponsesRequest, GenerateResponsesResponse, GenerateUserSaysRequest, GenerateUserSaysResponse, GetAgentRequest, GetAgentStatisticsRequest, GetAgentStatisticsResponse, GetAllIntentTagsRequest, GetAlternativeSentencesRequest, GetAlternativeSentencesResponse, GetAlternativeTrainingPhrasesRequest, GetAlternativeTrainingPhrasesResponse, GetAnswerRequest, GetAnswerResponse, GetAudioFileOfSessionRequest, GetAudioFilesRequest, GetAudioFilesResponse, GetCcaiProjectRequest, GetCcaiServiceRequest, GetContextRequest, GetEntityRequest, GetEntityTypeCountRequest, GetEntityTypeRequest, GetFeedbackStatisticsRequest, GetFeedbackStatisticsResponse, GetFeedbackStatisticsTimeSeriesRequest, GetFeedbackStatisticsTimeSeriesResponse, GetIntentCountRequest, GetIntentRequest, GetIntentTagsRequest, GetIntentTagsResponse, GetLatestSessionReviewRequest, GetLlmAgentTeamConfigSnapshotRequest, GetLlmEvaluationAbExperimentRequest, GetLlmEvaluationAbExperimentResultsRequest, GetLlmEvaluationAbExperimentResultsResponse, GetLlmEvaluationAbRolloutDecisionRequest, GetLlmEvaluationAbRolloutRecommendationRequest, GetLlmEvaluationAnnotationQueueItemRequest, GetLlmEvaluationDatasetRequest, GetLlmEvaluationExampleRequest, GetLlmEvaluationExperimentRequest, GetLlmEvaluationOnlineConfigRequest, GetLlmEvaluationOnlineResultRequest, GetLlmEvaluationProjectSettingsRequest, GetLlmEvaluationReleaseGateRequest, GetLlmEvaluationReleaseGateRunRequest, GetLlmEvaluationReportRequest, GetLlmEvaluationScheduleRequest, GetLlmEvaluationScorecardRequest, GetLogStreamRequest, GetModelStatusesRequest, GetModelStatusesResponse, GetNotificationRequest, GetOperationRequest, GetPlatformInfoResponse, GetPlatformMappingRequest, GetProjectConfigRequest, GetProjectConfigResponse, GetProjectElementStatRequest, GetProjectRoleRequest, GetProjectStatRequest, GetRemoteOperationContainerLogsRequest, GetRemoteOperationContainerLogsResponse, GetRemoteOperationContainerStatusRequest, GetServerRoleRequest, GetServerStateResponse, GetSessionEntityTypeRequest, GetSessionFeedbackRequest, GetSessionRequest, GetSessionReviewRequest, GetSessionStepRequest, GetSessionsStatisticsRequest, GetSessionsStatisticsResponse, GetSessionsStatisticsTimeSeriesRequest, GetSessionsStatisticsTimeSeriesResponse, GetSynonymsRequest, GetSynonymsResponse, GetUserPreferencesRequest, GetUserPreferencesResponse, GetUserProjectCountRequest, GetUserRequest, GetWarmTransferIntroOutcomeRequest, GloVeEnrichmentConfig, GrpcWebEndpointError, HTTP_TIMEOUT_IN_S, HeardMessage, HeardReport, HeardTextPrecision, Http, HttpRule, ImageFileResource, ImportAgentRequest, InitiationProtocol, InputAudioConfig, Intent, IntentAlgorithms, IntentBatch, IntentCategory, IntentClassified, IntentSorting, IntentTagRequest, IntentUpdate, IntentView, IntentsClient, InterruptTurnRequest, InterruptTurnResponse, KEYCLOAK_TOKEN_PROVIDER_CONFIG, KeyValuePair, KeycloakAuthenticationError, KeycloakTokenProvider, KeycloakTokenSession, KeycloakTransportError, LatLng, ListAccountIdsOfAllSessionsRequest, ListAccountIdsResponse, ListAgentsOfUserResponse, ListAgentsRequest, ListAgentsResponse, ListAudioFilesRequest, ListAudioFilesResponse, ListCcaiProjectsRequest, ListCcaiProjectsResponse, ListContextsRequest, ListContextsResponse, ListDatastreamIdsOfAllSessionsRequest, ListDatastreamIdsResponse, ListEntitiesRequest, ListEntitiesResponse, ListEntityTypesRequest, ListEntityTypesResponse, ListIdentifiedUserIdsOfAllSessionsRequest, ListIdentifiedUserIdsResponse, ListInputContextsOfAllSessionsRequest, ListInputContextsResponse, ListIntentsRequest, ListIntentsResponse, ListLanguageCodesOfAllSessionsRequest, ListLanguageCodesResponse, ListLlmAgentTeamRunsRequest, ListLlmAgentTeamRunsResponse, ListLlmEvaluationAbExperimentsRequest, ListLlmEvaluationAbExperimentsResponse, ListLlmEvaluationAbRolloutDecisionsRequest, ListLlmEvaluationAbRolloutDecisionsResponse, ListLlmEvaluationAnnotationQueueItemsRequest, ListLlmEvaluationAnnotationQueueItemsResponse, ListLlmEvaluationDatasetsRequest, ListLlmEvaluationDatasetsResponse, ListLlmEvaluationEvaluatorsRequest, ListLlmEvaluationEvaluatorsResponse, ListLlmEvaluationExamplesRequest, ListLlmEvaluationExamplesResponse, ListLlmEvaluationExperimentsRequest, ListLlmEvaluationExperimentsResponse, ListLlmEvaluationFeedbackRequest, ListLlmEvaluationFeedbackResponse, ListLlmEvaluationOnlineConfigsRequest, ListLlmEvaluationOnlineConfigsResponse, ListLlmEvaluationOnlineResultsRequest, ListLlmEvaluationOnlineResultsResponse, ListLlmEvaluationReleaseGateRunsRequest, ListLlmEvaluationReleaseGateRunsResponse, ListLlmEvaluationReleaseGatesRequest, ListLlmEvaluationReleaseGatesResponse, ListLlmEvaluationReportsRequest, ListLlmEvaluationReportsResponse, ListLlmEvaluationSchedulesRequest, ListLlmEvaluationSchedulesResponse, ListLlmEvaluationScorecardsRequest, ListLlmEvaluationScorecardsResponse, ListLlmModelsRequest, ListLlmModelsResponse, ListLogStreamsRequest, ListLogStreamsResponse, ListLogsRequest, ListLogsResponse, ListMatchedEntityTypesOfAllSessionsRequest, ListMatchedEntityTypesResponse, ListMatchedIntentsOfAllSessionsRequest, ListMatchedIntentsResponse, ListNotificationsRequest, ListNotificationsResponse, ListOperationsRequest, ListOperationsResponse, ListOriginIdsOfAllSessionsRequest, ListOriginIdsResponse, ListOutputContextsOfAllSessionsRequest, ListOutputContextsResponse, ListParametersRequest, ListParametersResponse, ListPlatformsOfAllSessionsRequest, ListPlatformsResponse, ListProjectIdsResponse, ListProjectPermissionsRequest, ListProjectPermissionsResponse, ListProjectRolesRequest, ListProjectRolesResponse, ListProjectTechnicalUsersRequest, ListProjectTechnicalUsersResponse, ListPropertyIdsOfAllSessionsRequest, ListPropertyIdsResponse, ListRemoteOperationContainersRequest, ListRemoteOperationContainersResponse, ListResponseMessagesRequest, ListResponseMessagesResponse, ListServerPermissionsRequest, ListServerPermissionsResponse, ListServerRolesRequest, ListServerRolesResponse, ListSessionCommentsOfAllSessionsRequest, ListSessionCommentsRequest, ListSessionCommentsResponse, ListSessionEntityTypesRequest, ListSessionEntityTypesResponse, ListSessionFeedbackOfAllSessionsRequest, ListSessionFeedbackRequest, ListSessionFeedbackResponse, ListSessionLabelsOfAllSessionsRequest, ListSessionLabelsRequest, ListSessionLabelsResponse, ListSessionReviewsRequest, ListSessionReviewsResponse, ListSessionsRequest, ListSessionsResponse, ListTagsOfAllSessionsRequest, ListTagsResponse, ListTrainingPhrasesRequest, ListTrainingPhrasesResponse, ListTrainingPhrasesofIntentsWithEnrichmentRequest, ListTrainingPhrasesofIntentsWithEnrichmentResponse, ListUserIdsOfAllSessionsRequest, ListUserIdsResponse, ListUserInfosResponse, ListUserPreferencesRequest, ListUserPreferencesResponse, ListUsersInProjectRequest, ListUsersInProjectResponse, ListUsersRequest, ListUsersResponse, LlmAgentNodeEvent, LlmAgentNodePhase, LlmAgentTeamConfigSnapshot, LlmAgentTeamRun, LlmAgentTeamRunFilter, LlmAgentTeamRunStatus, LlmAgentUsage, LlmBaseUrlUsage, LlmCacheStats, LlmCallFinishedEvent, LlmCallStartedEvent, LlmCcaiServiceUsage, LlmEnrichmentConfig, LlmErrorStat, LlmErrorStats, LlmEvaluationAbExperiment, LlmEvaluationAbExperimentFilter, LlmEvaluationAbExperimentStatus, LlmEvaluationAbOptimizeMetric, LlmEvaluationAbRolloutDecision, LlmEvaluationAbRolloutDecisionFilter, LlmEvaluationAbRolloutRecommendation, LlmEvaluationAbTrafficConfig, LlmEvaluationAbVariant, LlmEvaluationAbVariantResult, LlmEvaluationAnnotationQueueItem, LlmEvaluationAnnotationQueueItemFilter, LlmEvaluationAnnotationStatus, LlmEvaluationComparison, LlmEvaluationDataset, LlmEvaluationDatasetFilter, LlmEvaluationDatasetType, LlmEvaluationEvaluatorCategory, LlmEvaluationEvaluatorParameterSpec, LlmEvaluationEvaluatorRun, LlmEvaluationEvaluatorSpec, LlmEvaluationEvaluatorType, LlmEvaluationExample, LlmEvaluationExampleExtractionMode, LlmEvaluationExampleFilter, LlmEvaluationExperiment, LlmEvaluationExperimentFilter, LlmEvaluationExperimentKind, LlmEvaluationExperimentStatus, LlmEvaluationFeedback, LlmEvaluationFeedbackFilter, LlmEvaluationJudgeConfig, LlmEvaluationOnlineConfig, LlmEvaluationOnlineConfigFilter, LlmEvaluationOnlineResult, LlmEvaluationOnlineResultFilter, LlmEvaluationOnlineSessionFilter, LlmEvaluationPairwiseResult, LlmEvaluationProjectSettings, LlmEvaluationReleaseGate, LlmEvaluationReleaseGateCheck, LlmEvaluationReleaseGateFilter, LlmEvaluationReleaseGateRun, LlmEvaluationReleaseGateRunFilter, LlmEvaluationReleaseGateSafetyConfig, LlmEvaluationReleaseGateThresholds, LlmEvaluationReleaseGateVerdict, LlmEvaluationReport, LlmEvaluationReportFilter, LlmEvaluationSchedule, LlmEvaluationScheduleAction, LlmEvaluationScheduleFilter, LlmEvaluationScorecard, LlmEvaluationScorecardComponent, LlmEvaluationScorecardFilter, LlmEvaluationSimulationKind, LlmEvaluationSimulationPersona, LlmEvaluationTurnResult, LlmEvaluationsClient, LlmFinishReasonStat, LlmGenerateRequest, LlmGenerateResponse, LlmLatencyStats, LlmModel, LlmModelUsage, LlmProviderUsage, LlmReasoningEffortStat, LlmRetrievalMetadata, LlmRetrievedChunk, LlmSafetyAssessment, LlmSafetyCategoryStat, LlmSafetyFinding, LlmSafetyLocation, LlmSafetyStats, LlmTelemetry, LlmTelemetryReport, LlmTelemetryTimeSeriesBucket, LlmThinkingDeltaEvent, LlmThinkingMetadata, LlmTokenUsage, LlmTokenUsageUpdateEvent, LlmToolCallFinishedEvent, LlmToolCallMetadata, LlmToolCallStartedEvent, LlmToolUsage, LogEntry, LogSeverity, LogsClient, MAX_ERROR_BODY_CHARS, MAX_REFRESH_RETRY_EXPONENT, MIN_REFRESH_DELAY_IN_S, MigrateAgentRequest, Mode, ModelStatus, Notification, NotificationFilter, NotificationFlaggedStatus, NotificationOrigin, NotificationReadStatus, NotificationType, NotificationVisibility, Operation, OperationFilter, OperationMetadata, OperationsClient, OptimizeRankingMatchRequest, OptimizeRankingMatchResponse, OriginalDetectIntentRequest, PingRequest, PingResponse, PlatformMapping, PrepareWarmTransferIntroRequest, PrepareWarmTransferIntroResponse, ProjectRole, ProjectRoleView, ProjectRolesClient, ProjectStatisticsClient, ProjectTechnicalUser, PromoteLlmEvaluationAnnotationQueueItemRequest, PromoteLlmEvaluationAnnotationQueueItemResponse, QAClient, QueryInput, QueryParameters, QueryResult, REDACTED, REFRESH_RETRY_BASE_DELAY_IN_S, REFRESH_RETRY_MAX_DELAY_IN_S, REFRESH_SKEW_IN_S, RagAddCrawlerResultsToDatasetsRequest, RagChunk, RagChunkMethod, RagComparisonOperator, RagCrawler, RagCrawlerAuth, RagCrawlerAuthenticationExecutionType, RagCrawlerBrowserConfig, RagCrawlerConcurrencyConfig, RagCrawlerConfig, RagCrawlerContentResult, RagCrawlerContentScope, RagCrawlerCookie, RagCrawlerCrawlStrategy, RagCrawlerDeepCrawlerConfig, RagCrawlerDensityPruning, RagCrawlerExecutionInfo, RagCrawlerFilters, RagCrawlerHtmlAuth, RagCrawlerHttpAuth, RagCrawlerIncrementalConfig, RagCrawlerMetaDataExtractor, RagCrawlerMetaDataExtractorType, RagCrawlerPruningThresholdType, RagCrawlerResult, RagCrawlerResultsConfig, RagCrawlerRetryConfig, RagCrawlerSeedUrlFilters, RagCrawlerSelectorType, RagCrawlerSources, RagCrawlerStatusFilter, RagCreateCrawlerRequest, RagCreateDatasetRequest, RagDataset, RagDatasetList, RagDatasetParsingStatus, RagDeleteCrawlerRequest, RagDeleteCrawlerResponse, RagDeleteCrawlerRunsRequest, RagDeleteCrawlerRunsResponse, RagDeleteCrawlersRequest, RagDeleteCrawlersResponse, RagDeleteDocumentsRequest, RagDeleteRequest, RagDocAgg, RagDocument, RagDocumentIdsRequest, RagDocumentList, RagDocumentStatus, RagDocumentType, RagDownloadDocumentRequest, RagFileChunk, RagFileMetadata, RagGetCrawlerAttachedDatasetsRequest, RagGetCrawlerAttachedDatasetsResponse, RagGetCrawlerRequest, RagGetCrawlerResultRequest, RagGetCrawlerResultsRequest, RagGetCrawlerResultsResponse, RagGetCrawlerRunLogsRequest, RagGetCrawlerRunLogsResponse, RagGetCrawlerRunRequest, RagGraphRagConfig, RagGraphRagMethod, RagListCrawlerRunsRequest, RagListCrawlerRunsResponse, RagListCrawlersRequest, RagListCrawlersResponse, RagListDatasetsRequest, RagListDocumentsRequest, RagLogic, RagMetadataCondition, RagMetadataConditions, RagParserConfig, RagPartialSuccess, RagRaptorConfig, RagRemoveCrawlerResultsFromDatasetsRequest, RagRetrievalRequest, RagRetrievalResponse, RagStartCrawlerRequest, RagStopCrawlerRequest, RagStopCrawlerResponse, RagUpdateCrawlerRequest, RagUpdateDatasetRequest, RagUpdateDocumentRequest, RagUploadDocumentRequest, RagVariantConfig, RagsClient, RankingMatchOptimizationConfig, ReannotateEntitiesOptions, ReasoningEffort, ReferencedChunk, ReindexAgentRequest, RemoteOperationContainer, RemoteOperationContainerLifecycleState, RemoteOperationContainerLogLine, RemoteOperationContainerStatus, RemoveUserFromProjectRequest, ReportFormat, ReportType, ResourceView, RestoreAgentRequest, RotateProjectTechnicalUserPasswordRequest, RotateProjectTechnicalUserPasswordResponse, RunLlmEvaluationExperimentRequest, RunLlmEvaluationReleaseGateRequest, RunScraperRequest, RunScraperResponse, RunTrainingResponse, S2tTranscription, ServerRole, ServerStatisticsClient, Session, SessionEntityType, SessionFeedback, SessionFilter, SessionInfo, SessionReview, SessionReviewStep, SessionStep, SessionStepInterruption, SessionStepInterruptionPhase, SessionsClient, SessionsReportType, SetAgentStatusRequest, SetNotificationsFlaggedStatusRequest, SetNotificationsReadStatusRequest, SetResourcesRequest, SetUserPreferencesRequest, SetUserPreferencesResponse, SimulateLlmEvaluationConversationsRequest, SortingMode, StartLlmEvaluationAbExperimentRequest, StatResponse, Status, StopLlmEvaluationAbExperimentRequest, StreamLogsRequest, StreamLogsResponse, StreamNotificationsRequest, StreamRemoteOperationContainerLogsRequest, StreamingDetectIntentRequest, StreamingDetectIntentResponse, StreamingLlmGenerateResponse, StreamingRecognitionResult, StringUpdate, SubmitLlmEvaluationFeedbackRequest, Synonym, TOKEN_PROVIDER, TextInput, ThesaurusEnrichmentConfig, TrainAgentRequest, TrainingPhraseCleanerOptions, TrainingPhraseStatus, TranscriptionType, TurnControl, TurnControlAck, TurnControlAckStatus, TurnInterruptionReason, UpdateAgentRequest, UpdateCcaiProjectRequest, UpdateCcaiProjectResponse, UpdateContextRequest, UpdateDatabaseRequest, UpdateDatabaseResponse, UpdateEntityRequest, UpdateEntityTypeRequest, UpdateIntentRequest, UpdateLlmEvaluationAbExperimentRequest, UpdateLlmEvaluationAnnotationQueueItemRequest, UpdateLlmEvaluationDatasetRequest, UpdateLlmEvaluationExampleRequest, UpdateLlmEvaluationExperimentRequest, UpdateLlmEvaluationFeedbackRequest, UpdateLlmEvaluationOnlineConfigRequest, UpdateLlmEvaluationProjectSettingsRequest, UpdateLlmEvaluationReleaseGateRequest, UpdateLlmEvaluationScheduleRequest, UpdateLlmEvaluationScorecardRequest, UpdateNotificationRequest, UpdateProjectRoleRequest, UpdateServerRoleRequest, UpdateSessionCommentsRequest, UpdateSessionEntityTypeRequest, UpdateSessionFeedbackRequest, UpdateSessionStepRequest, UpdateUserRequest, UrlFilter, User, UserInProject, UserInfo, UsersClient, UtilitiesClient, ValidateEmbeddedRegexRequest, ValidateEmbeddedRegexResponse, ValidateRegexRequest, ValidateRegexResponse, VideoFileResource, WarmTransferAgentLexicon, WarmTransferAgentSettings, WarmTransferAgentTexts, WarmTransferIntroConfig, WarmTransferIntroDecidedBy, WarmTransferIntroDecision, WarmTransferIntroOutcome, WarmTransferIntroStage, WarmTransferIntroTextSource, WebhookClient, WebhookRequest, WebhookResponse, Word2VecEnrichmentConfig, WordNetAugEnrichmentConfig, XLNetAugEnrichmentConfig, acquireKeycloakTokenSession, authHttpInterceptor, backoffDelayInS, buildBearerValue, buildGrpcWebHost, keycloakSessionRegistryKey, provideOndewoNluAuth, redactSecret, resolveBearerValue, resolveToken };
 
 //# sourceMappingURL=ondewo-nlu-client-angular.mjs.map

@@ -28463,6 +28463,12 @@ export declare enum AudioFileResourceType {
   AUDIO_FILE_RESOURCE_TYPE_S2T = 2,
   AUDIO_FILE_RESOURCE_TYPE_S2T_AND_T2S = 3
 }
+export declare enum LlmAgentTeamRunStatus {
+  LLM_AGENT_TEAM_RUN_STATUS_UNSPECIFIED = 0,
+  LLM_AGENT_TEAM_RUN_STATUS_COMPLETED = 1,
+  LLM_AGENT_TEAM_RUN_STATUS_FAILED = 2,
+  LLM_AGENT_TEAM_RUN_STATUS_STOPPED = 3
+}
 /**
  * Message implementation for ondewo.nlu.DetectIntentRequest
  */
@@ -31174,6 +31180,7 @@ export declare class LlmTelemetryReport implements GrpcMessage {
   private _toolCallDurationSecondsTotal;
   private _safetyStats?;
   private _baseUrlsUsed?;
+  private _llmAgentNodeEvents?;
   /**
    * Message constructor. Initializes the properties and applies default Protobuf values if necessary
    * @param _value initial values object or instance of LlmTelemetryReport to deeply clone from
@@ -31221,6 +31228,8 @@ export declare class LlmTelemetryReport implements GrpcMessage {
   set safetyStats(value: LlmSafetyStats | undefined);
   get baseUrlsUsed(): LlmBaseUrlUsage[] | undefined;
   set baseUrlsUsed(value: LlmBaseUrlUsage[] | undefined);
+  get llmAgentNodeEvents(): LlmAgentNodeEvent[] | undefined;
+  set llmAgentNodeEvents(value: LlmAgentNodeEvent[] | undefined);
   /**
    * Serialize message to binary data
    * @param instance message instance
@@ -31267,6 +31276,7 @@ export declare namespace LlmTelemetryReport {
     toolCallDurationSecondsTotal: number;
     safetyStats?: LlmSafetyStats.AsObject;
     baseUrlsUsed?: LlmBaseUrlUsage.AsObject[];
+    llmAgentNodeEvents?: LlmAgentNodeEvent.AsObject[];
   }
   /**
    * Protobuf JSON representation for LlmTelemetryReport
@@ -31293,6 +31303,7 @@ export declare namespace LlmTelemetryReport {
     toolCallDurationSecondsTotal: number;
     safetyStats: LlmSafetyStats.AsProtobufJSON | null;
     baseUrlsUsed: LlmBaseUrlUsage.AsProtobufJSON[] | null;
+    llmAgentNodeEvents: LlmAgentNodeEvent.AsProtobufJSON[] | null;
   }
 }
 /**
@@ -42105,6 +42116,550 @@ export declare namespace GetAudioFileOfSessionRequest {
     sessionId: string;
     resourceView: string;
     fieldMask: googleProtobuf000.FieldMask.AsProtobufJSON | null;
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.LlmAgentTeamRun
+ */
+export declare class LlmAgentTeamRun implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): LlmAgentTeamRun;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: LlmAgentTeamRun): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: LlmAgentTeamRun, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: LlmAgentTeamRun, _writer: BinaryWriter): void;
+  private _name;
+  private _llmAgentTeamRunSessionId;
+  private _llmAgentTeamRunSessionStepId;
+  private _llmAgentTeamRunCcaiServiceName;
+  private _llmAgentTeamRunCcaiServiceDisplayName;
+  private _llmAgentTeamRunLanguageCode;
+  private _llmAgentTeamRunStartTime?;
+  private _llmAgentTeamRunDurationInS;
+  private _llmAgentTeamRunStatus;
+  private _llmAgentTeamRunNodeRunCount;
+  private _llmAgentTeamRunUserQueryText;
+  private _llmAgentTeamRunConfigHash;
+  private _createdAt?;
+  private _createdBy;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of LlmAgentTeamRun to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<LlmAgentTeamRun.AsObject>);
+  get name(): string;
+  set name(value: string);
+  get llmAgentTeamRunSessionId(): string;
+  set llmAgentTeamRunSessionId(value: string);
+  get llmAgentTeamRunSessionStepId(): string;
+  set llmAgentTeamRunSessionStepId(value: string);
+  get llmAgentTeamRunCcaiServiceName(): string;
+  set llmAgentTeamRunCcaiServiceName(value: string);
+  get llmAgentTeamRunCcaiServiceDisplayName(): string;
+  set llmAgentTeamRunCcaiServiceDisplayName(value: string);
+  get llmAgentTeamRunLanguageCode(): string;
+  set llmAgentTeamRunLanguageCode(value: string);
+  get llmAgentTeamRunStartTime(): googleProtobuf000.Timestamp | undefined;
+  set llmAgentTeamRunStartTime(value: googleProtobuf000.Timestamp | undefined);
+  get llmAgentTeamRunDurationInS(): number;
+  set llmAgentTeamRunDurationInS(value: number);
+  get llmAgentTeamRunStatus(): LlmAgentTeamRunStatus;
+  set llmAgentTeamRunStatus(value: LlmAgentTeamRunStatus);
+  get llmAgentTeamRunNodeRunCount(): number;
+  set llmAgentTeamRunNodeRunCount(value: number);
+  get llmAgentTeamRunUserQueryText(): string;
+  set llmAgentTeamRunUserQueryText(value: string);
+  get llmAgentTeamRunConfigHash(): string;
+  set llmAgentTeamRunConfigHash(value: string);
+  get createdAt(): googleProtobuf000.Timestamp | undefined;
+  set createdAt(value: googleProtobuf000.Timestamp | undefined);
+  get createdBy(): string;
+  set createdBy(value: string);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): LlmAgentTeamRun.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): LlmAgentTeamRun.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): LlmAgentTeamRun.AsProtobufJSON;
+}
+export declare namespace LlmAgentTeamRun {
+  /**
+   * Standard JavaScript object representation for LlmAgentTeamRun
+   */
+  interface AsObject {
+    name: string;
+    llmAgentTeamRunSessionId: string;
+    llmAgentTeamRunSessionStepId: string;
+    llmAgentTeamRunCcaiServiceName: string;
+    llmAgentTeamRunCcaiServiceDisplayName: string;
+    llmAgentTeamRunLanguageCode: string;
+    llmAgentTeamRunStartTime?: googleProtobuf000.Timestamp.AsObject;
+    llmAgentTeamRunDurationInS: number;
+    llmAgentTeamRunStatus: LlmAgentTeamRunStatus;
+    llmAgentTeamRunNodeRunCount: number;
+    llmAgentTeamRunUserQueryText: string;
+    llmAgentTeamRunConfigHash: string;
+    createdAt?: googleProtobuf000.Timestamp.AsObject;
+    createdBy: string;
+  }
+  /**
+   * Protobuf JSON representation for LlmAgentTeamRun
+   */
+  interface AsProtobufJSON {
+    name: string;
+    llmAgentTeamRunSessionId: string;
+    llmAgentTeamRunSessionStepId: string;
+    llmAgentTeamRunCcaiServiceName: string;
+    llmAgentTeamRunCcaiServiceDisplayName: string;
+    llmAgentTeamRunLanguageCode: string;
+    llmAgentTeamRunStartTime: googleProtobuf000.Timestamp.AsProtobufJSON | null;
+    llmAgentTeamRunDurationInS: number;
+    llmAgentTeamRunStatus: string;
+    llmAgentTeamRunNodeRunCount: number;
+    llmAgentTeamRunUserQueryText: string;
+    llmAgentTeamRunConfigHash: string;
+    createdAt: googleProtobuf000.Timestamp.AsProtobufJSON | null;
+    createdBy: string;
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.LlmAgentTeamRunFilter
+ */
+export declare class LlmAgentTeamRunFilter implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): LlmAgentTeamRunFilter;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: LlmAgentTeamRunFilter): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: LlmAgentTeamRunFilter, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: LlmAgentTeamRunFilter, _writer: BinaryWriter): void;
+  private _ccaiServiceNames;
+  private _sessionIds;
+  private _statuses;
+  private _earliest?;
+  private _latest?;
+  private _languageCodes;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of LlmAgentTeamRunFilter to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<LlmAgentTeamRunFilter.AsObject>);
+  get ccaiServiceNames(): string[];
+  set ccaiServiceNames(value: string[]);
+  get sessionIds(): string[];
+  set sessionIds(value: string[]);
+  get statuses(): LlmAgentTeamRunStatus[];
+  set statuses(value: LlmAgentTeamRunStatus[]);
+  get earliest(): googleProtobuf000.Timestamp | undefined;
+  set earliest(value: googleProtobuf000.Timestamp | undefined);
+  get latest(): googleProtobuf000.Timestamp | undefined;
+  set latest(value: googleProtobuf000.Timestamp | undefined);
+  get languageCodes(): string[];
+  set languageCodes(value: string[]);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): LlmAgentTeamRunFilter.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): LlmAgentTeamRunFilter.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): LlmAgentTeamRunFilter.AsProtobufJSON;
+}
+export declare namespace LlmAgentTeamRunFilter {
+  /**
+   * Standard JavaScript object representation for LlmAgentTeamRunFilter
+   */
+  interface AsObject {
+    ccaiServiceNames: string[];
+    sessionIds: string[];
+    statuses: LlmAgentTeamRunStatus[];
+    earliest?: googleProtobuf000.Timestamp.AsObject;
+    latest?: googleProtobuf000.Timestamp.AsObject;
+    languageCodes: string[];
+  }
+  /**
+   * Protobuf JSON representation for LlmAgentTeamRunFilter
+   */
+  interface AsProtobufJSON {
+    ccaiServiceNames: string[];
+    sessionIds: string[];
+    statuses: string[];
+    earliest: googleProtobuf000.Timestamp.AsProtobufJSON | null;
+    latest: googleProtobuf000.Timestamp.AsProtobufJSON | null;
+    languageCodes: string[];
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.ListLlmAgentTeamRunsRequest
+ */
+export declare class ListLlmAgentTeamRunsRequest implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): ListLlmAgentTeamRunsRequest;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: ListLlmAgentTeamRunsRequest): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: ListLlmAgentTeamRunsRequest, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: ListLlmAgentTeamRunsRequest, _writer: BinaryWriter): void;
+  private _parent;
+  private _llmAgentTeamRunFilter?;
+  private _pageToken;
+  private _fieldMask?;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of ListLlmAgentTeamRunsRequest to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<ListLlmAgentTeamRunsRequest.AsObject>);
+  get parent(): string;
+  set parent(value: string);
+  get llmAgentTeamRunFilter(): LlmAgentTeamRunFilter | undefined;
+  set llmAgentTeamRunFilter(value: LlmAgentTeamRunFilter | undefined);
+  get pageToken(): string;
+  set pageToken(value: string);
+  get fieldMask(): googleProtobuf000.FieldMask | undefined;
+  set fieldMask(value: googleProtobuf000.FieldMask | undefined);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): ListLlmAgentTeamRunsRequest.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): ListLlmAgentTeamRunsRequest.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): ListLlmAgentTeamRunsRequest.AsProtobufJSON;
+}
+export declare namespace ListLlmAgentTeamRunsRequest {
+  /**
+   * Standard JavaScript object representation for ListLlmAgentTeamRunsRequest
+   */
+  interface AsObject {
+    parent: string;
+    llmAgentTeamRunFilter?: LlmAgentTeamRunFilter.AsObject;
+    pageToken: string;
+    fieldMask?: googleProtobuf000.FieldMask.AsObject;
+  }
+  /**
+   * Protobuf JSON representation for ListLlmAgentTeamRunsRequest
+   */
+  interface AsProtobufJSON {
+    parent: string;
+    llmAgentTeamRunFilter: LlmAgentTeamRunFilter.AsProtobufJSON | null;
+    pageToken: string;
+    fieldMask: googleProtobuf000.FieldMask.AsProtobufJSON | null;
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.ListLlmAgentTeamRunsResponse
+ */
+export declare class ListLlmAgentTeamRunsResponse implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): ListLlmAgentTeamRunsResponse;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: ListLlmAgentTeamRunsResponse): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: ListLlmAgentTeamRunsResponse, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: ListLlmAgentTeamRunsResponse, _writer: BinaryWriter): void;
+  private _llmAgentTeamRuns?;
+  private _nextPageToken;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of ListLlmAgentTeamRunsResponse to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<ListLlmAgentTeamRunsResponse.AsObject>);
+  get llmAgentTeamRuns(): LlmAgentTeamRun[] | undefined;
+  set llmAgentTeamRuns(value: LlmAgentTeamRun[] | undefined);
+  get nextPageToken(): string;
+  set nextPageToken(value: string);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): ListLlmAgentTeamRunsResponse.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): ListLlmAgentTeamRunsResponse.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): ListLlmAgentTeamRunsResponse.AsProtobufJSON;
+}
+export declare namespace ListLlmAgentTeamRunsResponse {
+  /**
+   * Standard JavaScript object representation for ListLlmAgentTeamRunsResponse
+   */
+  interface AsObject {
+    llmAgentTeamRuns?: LlmAgentTeamRun.AsObject[];
+    nextPageToken: string;
+  }
+  /**
+   * Protobuf JSON representation for ListLlmAgentTeamRunsResponse
+   */
+  interface AsProtobufJSON {
+    llmAgentTeamRuns: LlmAgentTeamRun.AsProtobufJSON[] | null;
+    nextPageToken: string;
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.GetLlmAgentTeamConfigSnapshotRequest
+ */
+export declare class GetLlmAgentTeamConfigSnapshotRequest implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): GetLlmAgentTeamConfigSnapshotRequest;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: GetLlmAgentTeamConfigSnapshotRequest): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: GetLlmAgentTeamConfigSnapshotRequest, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: GetLlmAgentTeamConfigSnapshotRequest, _writer: BinaryWriter): void;
+  private _parent;
+  private _configHash;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of GetLlmAgentTeamConfigSnapshotRequest to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<GetLlmAgentTeamConfigSnapshotRequest.AsObject>);
+  get parent(): string;
+  set parent(value: string);
+  get configHash(): string;
+  set configHash(value: string);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): GetLlmAgentTeamConfigSnapshotRequest.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): GetLlmAgentTeamConfigSnapshotRequest.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): GetLlmAgentTeamConfigSnapshotRequest.AsProtobufJSON;
+}
+export declare namespace GetLlmAgentTeamConfigSnapshotRequest {
+  /**
+   * Standard JavaScript object representation for GetLlmAgentTeamConfigSnapshotRequest
+   */
+  interface AsObject {
+    parent: string;
+    configHash: string;
+  }
+  /**
+   * Protobuf JSON representation for GetLlmAgentTeamConfigSnapshotRequest
+   */
+  interface AsProtobufJSON {
+    parent: string;
+    configHash: string;
+  }
+}
+/**
+ * Message implementation for ondewo.nlu.LlmAgentTeamConfigSnapshot
+ */
+export declare class LlmAgentTeamConfigSnapshot implements GrpcMessage {
+  static id: string;
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource): LlmAgentTeamConfigSnapshot;
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: LlmAgentTeamConfigSnapshot): void;
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(_instance: LlmAgentTeamConfigSnapshot, _reader: BinaryReader): void;
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(_instance: LlmAgentTeamConfigSnapshot, _writer: BinaryWriter): void;
+  private _llmAgentTeamConfigSnapshotConfigHash;
+  private _llmAgentTeamConfigSnapshotCcaiServiceName;
+  private _llmAgentTeamConfigSnapshotCcaiServiceConfig?;
+  private _createdAt?;
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of LlmAgentTeamConfigSnapshot to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<LlmAgentTeamConfigSnapshot.AsObject>);
+  get llmAgentTeamConfigSnapshotConfigHash(): string;
+  set llmAgentTeamConfigSnapshotConfigHash(value: string);
+  get llmAgentTeamConfigSnapshotCcaiServiceName(): string;
+  set llmAgentTeamConfigSnapshotCcaiServiceName(value: string);
+  get llmAgentTeamConfigSnapshotCcaiServiceConfig(): googleProtobuf000.Struct | undefined;
+  set llmAgentTeamConfigSnapshotCcaiServiceConfig(value: googleProtobuf000.Struct | undefined);
+  get createdAt(): googleProtobuf000.Timestamp | undefined;
+  set createdAt(value: googleProtobuf000.Timestamp | undefined);
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary(): any;
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): LlmAgentTeamConfigSnapshot.AsObject;
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON(): LlmAgentTeamConfigSnapshot.AsObject;
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(options?: ToProtobufJSONOptions): LlmAgentTeamConfigSnapshot.AsProtobufJSON;
+}
+export declare namespace LlmAgentTeamConfigSnapshot {
+  /**
+   * Standard JavaScript object representation for LlmAgentTeamConfigSnapshot
+   */
+  interface AsObject {
+    llmAgentTeamConfigSnapshotConfigHash: string;
+    llmAgentTeamConfigSnapshotCcaiServiceName: string;
+    llmAgentTeamConfigSnapshotCcaiServiceConfig?: googleProtobuf000.Struct.AsObject;
+    createdAt?: googleProtobuf000.Timestamp.AsObject;
+  }
+  /**
+   * Protobuf JSON representation for LlmAgentTeamConfigSnapshot
+   */
+  interface AsProtobufJSON {
+    llmAgentTeamConfigSnapshotConfigHash: string;
+    llmAgentTeamConfigSnapshotCcaiServiceName: string;
+    llmAgentTeamConfigSnapshotCcaiServiceConfig: googleProtobuf000.Struct.AsProtobufJSON | null;
+    createdAt: googleProtobuf000.Timestamp.AsProtobufJSON | null;
   }
 }
 export declare enum AgentView {
@@ -68126,6 +68681,22 @@ export declare class SessionsClient {
      * @returns Observable<GrpcEvent<thisProto.ListAudioFilesResponse>>
      */
     listAudioFiles: (requestData: ListAudioFilesRequest, requestMetadata?: GrpcMetadata) => Observable<GrpcEvent<ListAudioFilesResponse>>;
+    /**
+     * Unary call: /ondewo.nlu.Sessions/ListLlmAgentTeamRuns
+     *
+     * @param requestMessage Request message
+     * @param requestMetadata Request metadata
+     * @returns Observable<GrpcEvent<thisProto.ListLlmAgentTeamRunsResponse>>
+     */
+    listLlmAgentTeamRuns: (requestData: ListLlmAgentTeamRunsRequest, requestMetadata?: GrpcMetadata) => Observable<GrpcEvent<ListLlmAgentTeamRunsResponse>>;
+    /**
+     * Unary call: /ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot
+     *
+     * @param requestMessage Request message
+     * @param requestMetadata Request metadata
+     * @returns Observable<GrpcEvent<thisProto.LlmAgentTeamConfigSnapshot>>
+     */
+    getLlmAgentTeamConfigSnapshot: (requestData: GetLlmAgentTeamConfigSnapshotRequest, requestMetadata?: GrpcMetadata) => Observable<GrpcEvent<LlmAgentTeamConfigSnapshot>>;
   };
   constructor(settings: any, clientFactory: GrpcClientFactory<any>, handler: GrpcHandler);
   /**
@@ -68544,6 +69115,22 @@ export declare class SessionsClient {
    * @returns Observable<thisProto.ListAudioFilesResponse>
    */
   listAudioFiles(requestData: ListAudioFilesRequest, requestMetadata?: GrpcMetadata): Observable<ListAudioFilesResponse>;
+  /**
+   * Unary call @/ondewo.nlu.Sessions/ListLlmAgentTeamRuns
+   *
+   * @param requestMessage Request message
+   * @param requestMetadata Request metadata
+   * @returns Observable<thisProto.ListLlmAgentTeamRunsResponse>
+   */
+  listLlmAgentTeamRuns(requestData: ListLlmAgentTeamRunsRequest, requestMetadata?: GrpcMetadata): Observable<ListLlmAgentTeamRunsResponse>;
+  /**
+   * Unary call @/ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot
+   *
+   * @param requestMessage Request message
+   * @param requestMetadata Request metadata
+   * @returns Observable<thisProto.LlmAgentTeamConfigSnapshot>
+   */
+  getLlmAgentTeamConfigSnapshot(requestData: GetLlmAgentTeamConfigSnapshotRequest, requestMetadata?: GrpcMetadata): Observable<LlmAgentTeamConfigSnapshot>;
   static ɵfac: i0.ɵɵFactoryDeclaration<SessionsClient, [{
     optional: true;
   }, null, null]>;

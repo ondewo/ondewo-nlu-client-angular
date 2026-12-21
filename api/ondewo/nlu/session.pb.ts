@@ -170,6 +170,12 @@ export enum AudioFileResourceType {
   AUDIO_FILE_RESOURCE_TYPE_S2T = 2,
   AUDIO_FILE_RESOURCE_TYPE_S2T_AND_T2S = 3
 }
+export enum LlmAgentTeamRunStatus {
+  LLM_AGENT_TEAM_RUN_STATUS_UNSPECIFIED = 0,
+  LLM_AGENT_TEAM_RUN_STATUS_COMPLETED = 1,
+  LLM_AGENT_TEAM_RUN_STATUS_FAILED = 2,
+  LLM_AGENT_TEAM_RUN_STATUS_STOPPED = 3
+}
 /**
  * Message implementation for ondewo.nlu.DetectIntentRequest
  */
@@ -7953,6 +7959,7 @@ export class LlmTelemetryReport implements GrpcMessage {
       _instance.toolCallDurationSecondsTotal || 0;
     _instance.safetyStats = _instance.safetyStats || undefined;
     _instance.baseUrlsUsed = _instance.baseUrlsUsed || [];
+    _instance.llmAgentNodeEvents = _instance.llmAgentNodeEvents || [];
   }
 
   /**
@@ -8116,6 +8123,15 @@ export class LlmTelemetryReport implements GrpcMessage {
             messageInitializer21
           );
           break;
+        case 22:
+          const messageInitializer22 = new LlmAgentNodeEvent();
+          _reader.readMessage(
+            messageInitializer22,
+            LlmAgentNodeEvent.deserializeBinaryFromReader
+          );
+          (_instance.llmAgentNodeEvents =
+            _instance.llmAgentNodeEvents || []).push(messageInitializer22);
+          break;
         default:
           _reader.skipField();
       }
@@ -8258,6 +8274,13 @@ export class LlmTelemetryReport implements GrpcMessage {
         LlmBaseUrlUsage.serializeBinaryToWriter
       );
     }
+    if (_instance.llmAgentNodeEvents && _instance.llmAgentNodeEvents.length) {
+      _writer.writeRepeatedMessage(
+        22,
+        _instance.llmAgentNodeEvents as any,
+        LlmAgentNodeEvent.serializeBinaryToWriter
+      );
+    }
   }
 
   private _llmTokenUsage?: LlmTokenUsage;
@@ -8281,6 +8304,7 @@ export class LlmTelemetryReport implements GrpcMessage {
   private _toolCallDurationSecondsTotal: number;
   private _safetyStats?: LlmSafetyStats;
   private _baseUrlsUsed?: LlmBaseUrlUsage[];
+  private _llmAgentNodeEvents?: LlmAgentNodeEvent[];
 
   /**
    * Message constructor. Initializes the properties and applies default Protobuf values if necessary
@@ -8330,6 +8354,9 @@ export class LlmTelemetryReport implements GrpcMessage {
       : undefined;
     this.baseUrlsUsed = (_value.baseUrlsUsed || []).map(
       m => new LlmBaseUrlUsage(m)
+    );
+    this.llmAgentNodeEvents = (_value.llmAgentNodeEvents || []).map(
+      m => new LlmAgentNodeEvent(m)
     );
     LlmTelemetryReport.refineValues(this);
   }
@@ -8459,6 +8486,12 @@ export class LlmTelemetryReport implements GrpcMessage {
   set baseUrlsUsed(value: LlmBaseUrlUsage[] | undefined) {
     this._baseUrlsUsed = value;
   }
+  get llmAgentNodeEvents(): LlmAgentNodeEvent[] | undefined {
+    return this._llmAgentNodeEvents;
+  }
+  set llmAgentNodeEvents(value: LlmAgentNodeEvent[] | undefined) {
+    this._llmAgentNodeEvents = value;
+  }
 
   /**
    * Serialize message to binary data
@@ -8503,7 +8536,8 @@ export class LlmTelemetryReport implements GrpcMessage {
       toolCallTokensTotal: this.toolCallTokensTotal,
       toolCallDurationSecondsTotal: this.toolCallDurationSecondsTotal,
       safetyStats: this.safetyStats ? this.safetyStats.toObject() : undefined,
-      baseUrlsUsed: (this.baseUrlsUsed || []).map(m => m.toObject())
+      baseUrlsUsed: (this.baseUrlsUsed || []).map(m => m.toObject()),
+      llmAgentNodeEvents: (this.llmAgentNodeEvents || []).map(m => m.toObject())
     };
   }
 
@@ -8566,6 +8600,9 @@ export class LlmTelemetryReport implements GrpcMessage {
         : null,
       baseUrlsUsed: (this.baseUrlsUsed || []).map(m =>
         m.toProtobufJSON(options)
+      ),
+      llmAgentNodeEvents: (this.llmAgentNodeEvents || []).map(m =>
+        m.toProtobufJSON(options)
       )
     };
   }
@@ -8596,6 +8633,7 @@ export module LlmTelemetryReport {
     toolCallDurationSecondsTotal: number;
     safetyStats?: LlmSafetyStats.AsObject;
     baseUrlsUsed?: LlmBaseUrlUsage.AsObject[];
+    llmAgentNodeEvents?: LlmAgentNodeEvent.AsObject[];
   }
 
   /**
@@ -8623,6 +8661,7 @@ export module LlmTelemetryReport {
     toolCallDurationSecondsTotal: number;
     safetyStats: LlmSafetyStats.AsProtobufJSON | null;
     baseUrlsUsed: LlmBaseUrlUsage.AsProtobufJSON[] | null;
+    llmAgentNodeEvents: LlmAgentNodeEvent.AsProtobufJSON[] | null;
   }
 }
 
@@ -37202,5 +37241,1494 @@ export module GetAudioFileOfSessionRequest {
     sessionId: string;
     resourceView: string;
     fieldMask: googleProtobuf003.FieldMask.AsProtobufJSON | null;
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.LlmAgentTeamRun
+ */
+export class LlmAgentTeamRun implements GrpcMessage {
+  static id = 'ondewo.nlu.LlmAgentTeamRun';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new LlmAgentTeamRun();
+    LlmAgentTeamRun.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: LlmAgentTeamRun) {
+    _instance.name = _instance.name || '';
+    _instance.llmAgentTeamRunSessionId =
+      _instance.llmAgentTeamRunSessionId || '';
+    _instance.llmAgentTeamRunSessionStepId =
+      _instance.llmAgentTeamRunSessionStepId || '';
+    _instance.llmAgentTeamRunCcaiServiceName =
+      _instance.llmAgentTeamRunCcaiServiceName || '';
+    _instance.llmAgentTeamRunCcaiServiceDisplayName =
+      _instance.llmAgentTeamRunCcaiServiceDisplayName || '';
+    _instance.llmAgentTeamRunLanguageCode =
+      _instance.llmAgentTeamRunLanguageCode || '';
+    _instance.llmAgentTeamRunStartTime =
+      _instance.llmAgentTeamRunStartTime || undefined;
+    _instance.llmAgentTeamRunDurationInS =
+      _instance.llmAgentTeamRunDurationInS || 0;
+    _instance.llmAgentTeamRunStatus = _instance.llmAgentTeamRunStatus || 0;
+    _instance.llmAgentTeamRunNodeRunCount =
+      _instance.llmAgentTeamRunNodeRunCount || 0;
+    _instance.llmAgentTeamRunUserQueryText =
+      _instance.llmAgentTeamRunUserQueryText || '';
+    _instance.llmAgentTeamRunConfigHash =
+      _instance.llmAgentTeamRunConfigHash || '';
+    _instance.createdAt = _instance.createdAt || undefined;
+    _instance.createdBy = _instance.createdBy || '';
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: LlmAgentTeamRun,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          _instance.name = _reader.readString();
+          break;
+        case 2:
+          _instance.llmAgentTeamRunSessionId = _reader.readString();
+          break;
+        case 3:
+          _instance.llmAgentTeamRunSessionStepId = _reader.readString();
+          break;
+        case 4:
+          _instance.llmAgentTeamRunCcaiServiceName = _reader.readString();
+          break;
+        case 5:
+          _instance.llmAgentTeamRunCcaiServiceDisplayName = _reader.readString();
+          break;
+        case 6:
+          _instance.llmAgentTeamRunLanguageCode = _reader.readString();
+          break;
+        case 7:
+          _instance.llmAgentTeamRunStartTime = new googleProtobuf005.Timestamp();
+          _reader.readMessage(
+            _instance.llmAgentTeamRunStartTime,
+            googleProtobuf005.Timestamp.deserializeBinaryFromReader
+          );
+          break;
+        case 8:
+          _instance.llmAgentTeamRunDurationInS = _reader.readFloat();
+          break;
+        case 9:
+          _instance.llmAgentTeamRunStatus = _reader.readEnum();
+          break;
+        case 10:
+          _instance.llmAgentTeamRunNodeRunCount = _reader.readInt32();
+          break;
+        case 11:
+          _instance.llmAgentTeamRunUserQueryText = _reader.readString();
+          break;
+        case 12:
+          _instance.llmAgentTeamRunConfigHash = _reader.readString();
+          break;
+        case 13:
+          _instance.createdAt = new googleProtobuf005.Timestamp();
+          _reader.readMessage(
+            _instance.createdAt,
+            googleProtobuf005.Timestamp.deserializeBinaryFromReader
+          );
+          break;
+        case 14:
+          _instance.createdBy = _reader.readString();
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    LlmAgentTeamRun.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: LlmAgentTeamRun,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.name) {
+      _writer.writeString(1, _instance.name);
+    }
+    if (_instance.llmAgentTeamRunSessionId) {
+      _writer.writeString(2, _instance.llmAgentTeamRunSessionId);
+    }
+    if (_instance.llmAgentTeamRunSessionStepId) {
+      _writer.writeString(3, _instance.llmAgentTeamRunSessionStepId);
+    }
+    if (_instance.llmAgentTeamRunCcaiServiceName) {
+      _writer.writeString(4, _instance.llmAgentTeamRunCcaiServiceName);
+    }
+    if (_instance.llmAgentTeamRunCcaiServiceDisplayName) {
+      _writer.writeString(5, _instance.llmAgentTeamRunCcaiServiceDisplayName);
+    }
+    if (_instance.llmAgentTeamRunLanguageCode) {
+      _writer.writeString(6, _instance.llmAgentTeamRunLanguageCode);
+    }
+    if (_instance.llmAgentTeamRunStartTime) {
+      _writer.writeMessage(
+        7,
+        _instance.llmAgentTeamRunStartTime as any,
+        googleProtobuf005.Timestamp.serializeBinaryToWriter
+      );
+    }
+    if (_instance.llmAgentTeamRunDurationInS) {
+      _writer.writeFloat(8, _instance.llmAgentTeamRunDurationInS);
+    }
+    if (_instance.llmAgentTeamRunStatus) {
+      _writer.writeEnum(9, _instance.llmAgentTeamRunStatus);
+    }
+    if (_instance.llmAgentTeamRunNodeRunCount) {
+      _writer.writeInt32(10, _instance.llmAgentTeamRunNodeRunCount);
+    }
+    if (_instance.llmAgentTeamRunUserQueryText) {
+      _writer.writeString(11, _instance.llmAgentTeamRunUserQueryText);
+    }
+    if (_instance.llmAgentTeamRunConfigHash) {
+      _writer.writeString(12, _instance.llmAgentTeamRunConfigHash);
+    }
+    if (_instance.createdAt) {
+      _writer.writeMessage(
+        13,
+        _instance.createdAt as any,
+        googleProtobuf005.Timestamp.serializeBinaryToWriter
+      );
+    }
+    if (_instance.createdBy) {
+      _writer.writeString(14, _instance.createdBy);
+    }
+  }
+
+  private _name: string;
+  private _llmAgentTeamRunSessionId: string;
+  private _llmAgentTeamRunSessionStepId: string;
+  private _llmAgentTeamRunCcaiServiceName: string;
+  private _llmAgentTeamRunCcaiServiceDisplayName: string;
+  private _llmAgentTeamRunLanguageCode: string;
+  private _llmAgentTeamRunStartTime?: googleProtobuf005.Timestamp;
+  private _llmAgentTeamRunDurationInS: number;
+  private _llmAgentTeamRunStatus: LlmAgentTeamRunStatus;
+  private _llmAgentTeamRunNodeRunCount: number;
+  private _llmAgentTeamRunUserQueryText: string;
+  private _llmAgentTeamRunConfigHash: string;
+  private _createdAt?: googleProtobuf005.Timestamp;
+  private _createdBy: string;
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of LlmAgentTeamRun to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<LlmAgentTeamRun.AsObject>) {
+    _value = _value || {};
+    this.name = _value.name;
+    this.llmAgentTeamRunSessionId = _value.llmAgentTeamRunSessionId;
+    this.llmAgentTeamRunSessionStepId = _value.llmAgentTeamRunSessionStepId;
+    this.llmAgentTeamRunCcaiServiceName = _value.llmAgentTeamRunCcaiServiceName;
+    this.llmAgentTeamRunCcaiServiceDisplayName =
+      _value.llmAgentTeamRunCcaiServiceDisplayName;
+    this.llmAgentTeamRunLanguageCode = _value.llmAgentTeamRunLanguageCode;
+    this.llmAgentTeamRunStartTime = _value.llmAgentTeamRunStartTime
+      ? new googleProtobuf005.Timestamp(_value.llmAgentTeamRunStartTime)
+      : undefined;
+    this.llmAgentTeamRunDurationInS = _value.llmAgentTeamRunDurationInS;
+    this.llmAgentTeamRunStatus = _value.llmAgentTeamRunStatus;
+    this.llmAgentTeamRunNodeRunCount = _value.llmAgentTeamRunNodeRunCount;
+    this.llmAgentTeamRunUserQueryText = _value.llmAgentTeamRunUserQueryText;
+    this.llmAgentTeamRunConfigHash = _value.llmAgentTeamRunConfigHash;
+    this.createdAt = _value.createdAt
+      ? new googleProtobuf005.Timestamp(_value.createdAt)
+      : undefined;
+    this.createdBy = _value.createdBy;
+    LlmAgentTeamRun.refineValues(this);
+  }
+  get name(): string {
+    return this._name;
+  }
+  set name(value: string) {
+    this._name = value;
+  }
+  get llmAgentTeamRunSessionId(): string {
+    return this._llmAgentTeamRunSessionId;
+  }
+  set llmAgentTeamRunSessionId(value: string) {
+    this._llmAgentTeamRunSessionId = value;
+  }
+  get llmAgentTeamRunSessionStepId(): string {
+    return this._llmAgentTeamRunSessionStepId;
+  }
+  set llmAgentTeamRunSessionStepId(value: string) {
+    this._llmAgentTeamRunSessionStepId = value;
+  }
+  get llmAgentTeamRunCcaiServiceName(): string {
+    return this._llmAgentTeamRunCcaiServiceName;
+  }
+  set llmAgentTeamRunCcaiServiceName(value: string) {
+    this._llmAgentTeamRunCcaiServiceName = value;
+  }
+  get llmAgentTeamRunCcaiServiceDisplayName(): string {
+    return this._llmAgentTeamRunCcaiServiceDisplayName;
+  }
+  set llmAgentTeamRunCcaiServiceDisplayName(value: string) {
+    this._llmAgentTeamRunCcaiServiceDisplayName = value;
+  }
+  get llmAgentTeamRunLanguageCode(): string {
+    return this._llmAgentTeamRunLanguageCode;
+  }
+  set llmAgentTeamRunLanguageCode(value: string) {
+    this._llmAgentTeamRunLanguageCode = value;
+  }
+  get llmAgentTeamRunStartTime(): googleProtobuf005.Timestamp | undefined {
+    return this._llmAgentTeamRunStartTime;
+  }
+  set llmAgentTeamRunStartTime(value: googleProtobuf005.Timestamp | undefined) {
+    this._llmAgentTeamRunStartTime = value;
+  }
+  get llmAgentTeamRunDurationInS(): number {
+    return this._llmAgentTeamRunDurationInS;
+  }
+  set llmAgentTeamRunDurationInS(value: number) {
+    this._llmAgentTeamRunDurationInS = value;
+  }
+  get llmAgentTeamRunStatus(): LlmAgentTeamRunStatus {
+    return this._llmAgentTeamRunStatus;
+  }
+  set llmAgentTeamRunStatus(value: LlmAgentTeamRunStatus) {
+    this._llmAgentTeamRunStatus = value;
+  }
+  get llmAgentTeamRunNodeRunCount(): number {
+    return this._llmAgentTeamRunNodeRunCount;
+  }
+  set llmAgentTeamRunNodeRunCount(value: number) {
+    this._llmAgentTeamRunNodeRunCount = value;
+  }
+  get llmAgentTeamRunUserQueryText(): string {
+    return this._llmAgentTeamRunUserQueryText;
+  }
+  set llmAgentTeamRunUserQueryText(value: string) {
+    this._llmAgentTeamRunUserQueryText = value;
+  }
+  get llmAgentTeamRunConfigHash(): string {
+    return this._llmAgentTeamRunConfigHash;
+  }
+  set llmAgentTeamRunConfigHash(value: string) {
+    this._llmAgentTeamRunConfigHash = value;
+  }
+  get createdAt(): googleProtobuf005.Timestamp | undefined {
+    return this._createdAt;
+  }
+  set createdAt(value: googleProtobuf005.Timestamp | undefined) {
+    this._createdAt = value;
+  }
+  get createdBy(): string {
+    return this._createdBy;
+  }
+  set createdBy(value: string) {
+    this._createdBy = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    LlmAgentTeamRun.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): LlmAgentTeamRun.AsObject {
+    return {
+      name: this.name,
+      llmAgentTeamRunSessionId: this.llmAgentTeamRunSessionId,
+      llmAgentTeamRunSessionStepId: this.llmAgentTeamRunSessionStepId,
+      llmAgentTeamRunCcaiServiceName: this.llmAgentTeamRunCcaiServiceName,
+      llmAgentTeamRunCcaiServiceDisplayName: this
+        .llmAgentTeamRunCcaiServiceDisplayName,
+      llmAgentTeamRunLanguageCode: this.llmAgentTeamRunLanguageCode,
+      llmAgentTeamRunStartTime: this.llmAgentTeamRunStartTime
+        ? this.llmAgentTeamRunStartTime.toObject()
+        : undefined,
+      llmAgentTeamRunDurationInS: this.llmAgentTeamRunDurationInS,
+      llmAgentTeamRunStatus: this.llmAgentTeamRunStatus,
+      llmAgentTeamRunNodeRunCount: this.llmAgentTeamRunNodeRunCount,
+      llmAgentTeamRunUserQueryText: this.llmAgentTeamRunUserQueryText,
+      llmAgentTeamRunConfigHash: this.llmAgentTeamRunConfigHash,
+      createdAt: this.createdAt ? this.createdAt.toObject() : undefined,
+      createdBy: this.createdBy
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): LlmAgentTeamRun.AsProtobufJSON {
+    return {
+      name: this.name,
+      llmAgentTeamRunSessionId: this.llmAgentTeamRunSessionId,
+      llmAgentTeamRunSessionStepId: this.llmAgentTeamRunSessionStepId,
+      llmAgentTeamRunCcaiServiceName: this.llmAgentTeamRunCcaiServiceName,
+      llmAgentTeamRunCcaiServiceDisplayName: this
+        .llmAgentTeamRunCcaiServiceDisplayName,
+      llmAgentTeamRunLanguageCode: this.llmAgentTeamRunLanguageCode,
+      llmAgentTeamRunStartTime: this.llmAgentTeamRunStartTime
+        ? this.llmAgentTeamRunStartTime.toProtobufJSON(options)
+        : null,
+      llmAgentTeamRunDurationInS: this.llmAgentTeamRunDurationInS,
+      llmAgentTeamRunStatus:
+        LlmAgentTeamRunStatus[
+          this.llmAgentTeamRunStatus === null ||
+          this.llmAgentTeamRunStatus === undefined
+            ? 0
+            : this.llmAgentTeamRunStatus
+        ],
+      llmAgentTeamRunNodeRunCount: this.llmAgentTeamRunNodeRunCount,
+      llmAgentTeamRunUserQueryText: this.llmAgentTeamRunUserQueryText,
+      llmAgentTeamRunConfigHash: this.llmAgentTeamRunConfigHash,
+      createdAt: this.createdAt ? this.createdAt.toProtobufJSON(options) : null,
+      createdBy: this.createdBy
+    };
+  }
+}
+export module LlmAgentTeamRun {
+  /**
+   * Standard JavaScript object representation for LlmAgentTeamRun
+   */
+  export interface AsObject {
+    name: string;
+    llmAgentTeamRunSessionId: string;
+    llmAgentTeamRunSessionStepId: string;
+    llmAgentTeamRunCcaiServiceName: string;
+    llmAgentTeamRunCcaiServiceDisplayName: string;
+    llmAgentTeamRunLanguageCode: string;
+    llmAgentTeamRunStartTime?: googleProtobuf005.Timestamp.AsObject;
+    llmAgentTeamRunDurationInS: number;
+    llmAgentTeamRunStatus: LlmAgentTeamRunStatus;
+    llmAgentTeamRunNodeRunCount: number;
+    llmAgentTeamRunUserQueryText: string;
+    llmAgentTeamRunConfigHash: string;
+    createdAt?: googleProtobuf005.Timestamp.AsObject;
+    createdBy: string;
+  }
+
+  /**
+   * Protobuf JSON representation for LlmAgentTeamRun
+   */
+  export interface AsProtobufJSON {
+    name: string;
+    llmAgentTeamRunSessionId: string;
+    llmAgentTeamRunSessionStepId: string;
+    llmAgentTeamRunCcaiServiceName: string;
+    llmAgentTeamRunCcaiServiceDisplayName: string;
+    llmAgentTeamRunLanguageCode: string;
+    llmAgentTeamRunStartTime: googleProtobuf005.Timestamp.AsProtobufJSON | null;
+    llmAgentTeamRunDurationInS: number;
+    llmAgentTeamRunStatus: string;
+    llmAgentTeamRunNodeRunCount: number;
+    llmAgentTeamRunUserQueryText: string;
+    llmAgentTeamRunConfigHash: string;
+    createdAt: googleProtobuf005.Timestamp.AsProtobufJSON | null;
+    createdBy: string;
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.LlmAgentTeamRunFilter
+ */
+export class LlmAgentTeamRunFilter implements GrpcMessage {
+  static id = 'ondewo.nlu.LlmAgentTeamRunFilter';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new LlmAgentTeamRunFilter();
+    LlmAgentTeamRunFilter.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: LlmAgentTeamRunFilter) {
+    _instance.ccaiServiceNames = _instance.ccaiServiceNames || [];
+    _instance.sessionIds = _instance.sessionIds || [];
+    _instance.statuses = _instance.statuses || [];
+    _instance.earliest = _instance.earliest || undefined;
+    _instance.latest = _instance.latest || undefined;
+    _instance.languageCodes = _instance.languageCodes || [];
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: LlmAgentTeamRunFilter,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          (_instance.ccaiServiceNames = _instance.ccaiServiceNames || []).push(
+            _reader.readString()
+          );
+          break;
+        case 2:
+          (_instance.sessionIds = _instance.sessionIds || []).push(
+            _reader.readString()
+          );
+          break;
+        case 3:
+          (_instance.statuses = _instance.statuses || []).push(
+            ...(_reader.readPackedEnum() || [])
+          );
+          break;
+        case 4:
+          _instance.earliest = new googleProtobuf005.Timestamp();
+          _reader.readMessage(
+            _instance.earliest,
+            googleProtobuf005.Timestamp.deserializeBinaryFromReader
+          );
+          break;
+        case 5:
+          _instance.latest = new googleProtobuf005.Timestamp();
+          _reader.readMessage(
+            _instance.latest,
+            googleProtobuf005.Timestamp.deserializeBinaryFromReader
+          );
+          break;
+        case 6:
+          (_instance.languageCodes = _instance.languageCodes || []).push(
+            _reader.readString()
+          );
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    LlmAgentTeamRunFilter.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: LlmAgentTeamRunFilter,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.ccaiServiceNames && _instance.ccaiServiceNames.length) {
+      _writer.writeRepeatedString(1, _instance.ccaiServiceNames);
+    }
+    if (_instance.sessionIds && _instance.sessionIds.length) {
+      _writer.writeRepeatedString(2, _instance.sessionIds);
+    }
+    if (_instance.statuses && _instance.statuses.length) {
+      _writer.writePackedEnum(3, _instance.statuses);
+    }
+    if (_instance.earliest) {
+      _writer.writeMessage(
+        4,
+        _instance.earliest as any,
+        googleProtobuf005.Timestamp.serializeBinaryToWriter
+      );
+    }
+    if (_instance.latest) {
+      _writer.writeMessage(
+        5,
+        _instance.latest as any,
+        googleProtobuf005.Timestamp.serializeBinaryToWriter
+      );
+    }
+    if (_instance.languageCodes && _instance.languageCodes.length) {
+      _writer.writeRepeatedString(6, _instance.languageCodes);
+    }
+  }
+
+  private _ccaiServiceNames: string[];
+  private _sessionIds: string[];
+  private _statuses: LlmAgentTeamRunStatus[];
+  private _earliest?: googleProtobuf005.Timestamp;
+  private _latest?: googleProtobuf005.Timestamp;
+  private _languageCodes: string[];
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of LlmAgentTeamRunFilter to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<LlmAgentTeamRunFilter.AsObject>) {
+    _value = _value || {};
+    this.ccaiServiceNames = (_value.ccaiServiceNames || []).slice();
+    this.sessionIds = (_value.sessionIds || []).slice();
+    this.statuses = (_value.statuses || []).slice();
+    this.earliest = _value.earliest
+      ? new googleProtobuf005.Timestamp(_value.earliest)
+      : undefined;
+    this.latest = _value.latest
+      ? new googleProtobuf005.Timestamp(_value.latest)
+      : undefined;
+    this.languageCodes = (_value.languageCodes || []).slice();
+    LlmAgentTeamRunFilter.refineValues(this);
+  }
+  get ccaiServiceNames(): string[] {
+    return this._ccaiServiceNames;
+  }
+  set ccaiServiceNames(value: string[]) {
+    this._ccaiServiceNames = value;
+  }
+  get sessionIds(): string[] {
+    return this._sessionIds;
+  }
+  set sessionIds(value: string[]) {
+    this._sessionIds = value;
+  }
+  get statuses(): LlmAgentTeamRunStatus[] {
+    return this._statuses;
+  }
+  set statuses(value: LlmAgentTeamRunStatus[]) {
+    this._statuses = value;
+  }
+  get earliest(): googleProtobuf005.Timestamp | undefined {
+    return this._earliest;
+  }
+  set earliest(value: googleProtobuf005.Timestamp | undefined) {
+    this._earliest = value;
+  }
+  get latest(): googleProtobuf005.Timestamp | undefined {
+    return this._latest;
+  }
+  set latest(value: googleProtobuf005.Timestamp | undefined) {
+    this._latest = value;
+  }
+  get languageCodes(): string[] {
+    return this._languageCodes;
+  }
+  set languageCodes(value: string[]) {
+    this._languageCodes = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    LlmAgentTeamRunFilter.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): LlmAgentTeamRunFilter.AsObject {
+    return {
+      ccaiServiceNames: (this.ccaiServiceNames || []).slice(),
+      sessionIds: (this.sessionIds || []).slice(),
+      statuses: (this.statuses || []).slice(),
+      earliest: this.earliest ? this.earliest.toObject() : undefined,
+      latest: this.latest ? this.latest.toObject() : undefined,
+      languageCodes: (this.languageCodes || []).slice()
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): LlmAgentTeamRunFilter.AsProtobufJSON {
+    return {
+      ccaiServiceNames: (this.ccaiServiceNames || []).slice(),
+      sessionIds: (this.sessionIds || []).slice(),
+      statuses: (this.statuses || []).map(v => LlmAgentTeamRunStatus[v]),
+      earliest: this.earliest ? this.earliest.toProtobufJSON(options) : null,
+      latest: this.latest ? this.latest.toProtobufJSON(options) : null,
+      languageCodes: (this.languageCodes || []).slice()
+    };
+  }
+}
+export module LlmAgentTeamRunFilter {
+  /**
+   * Standard JavaScript object representation for LlmAgentTeamRunFilter
+   */
+  export interface AsObject {
+    ccaiServiceNames: string[];
+    sessionIds: string[];
+    statuses: LlmAgentTeamRunStatus[];
+    earliest?: googleProtobuf005.Timestamp.AsObject;
+    latest?: googleProtobuf005.Timestamp.AsObject;
+    languageCodes: string[];
+  }
+
+  /**
+   * Protobuf JSON representation for LlmAgentTeamRunFilter
+   */
+  export interface AsProtobufJSON {
+    ccaiServiceNames: string[];
+    sessionIds: string[];
+    statuses: string[];
+    earliest: googleProtobuf005.Timestamp.AsProtobufJSON | null;
+    latest: googleProtobuf005.Timestamp.AsProtobufJSON | null;
+    languageCodes: string[];
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.ListLlmAgentTeamRunsRequest
+ */
+export class ListLlmAgentTeamRunsRequest implements GrpcMessage {
+  static id = 'ondewo.nlu.ListLlmAgentTeamRunsRequest';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new ListLlmAgentTeamRunsRequest();
+    ListLlmAgentTeamRunsRequest.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: ListLlmAgentTeamRunsRequest) {
+    _instance.parent = _instance.parent || '';
+    _instance.llmAgentTeamRunFilter =
+      _instance.llmAgentTeamRunFilter || undefined;
+    _instance.pageToken = _instance.pageToken || '';
+    _instance.fieldMask = _instance.fieldMask || undefined;
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: ListLlmAgentTeamRunsRequest,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          _instance.parent = _reader.readString();
+          break;
+        case 2:
+          _instance.llmAgentTeamRunFilter = new LlmAgentTeamRunFilter();
+          _reader.readMessage(
+            _instance.llmAgentTeamRunFilter,
+            LlmAgentTeamRunFilter.deserializeBinaryFromReader
+          );
+          break;
+        case 3:
+          _instance.pageToken = _reader.readString();
+          break;
+        case 4:
+          _instance.fieldMask = new googleProtobuf003.FieldMask();
+          _reader.readMessage(
+            _instance.fieldMask,
+            googleProtobuf003.FieldMask.deserializeBinaryFromReader
+          );
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    ListLlmAgentTeamRunsRequest.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: ListLlmAgentTeamRunsRequest,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.parent) {
+      _writer.writeString(1, _instance.parent);
+    }
+    if (_instance.llmAgentTeamRunFilter) {
+      _writer.writeMessage(
+        2,
+        _instance.llmAgentTeamRunFilter as any,
+        LlmAgentTeamRunFilter.serializeBinaryToWriter
+      );
+    }
+    if (_instance.pageToken) {
+      _writer.writeString(3, _instance.pageToken);
+    }
+    if (_instance.fieldMask) {
+      _writer.writeMessage(
+        4,
+        _instance.fieldMask as any,
+        googleProtobuf003.FieldMask.serializeBinaryToWriter
+      );
+    }
+  }
+
+  private _parent: string;
+  private _llmAgentTeamRunFilter?: LlmAgentTeamRunFilter;
+  private _pageToken: string;
+  private _fieldMask?: googleProtobuf003.FieldMask;
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of ListLlmAgentTeamRunsRequest to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<ListLlmAgentTeamRunsRequest.AsObject>) {
+    _value = _value || {};
+    this.parent = _value.parent;
+    this.llmAgentTeamRunFilter = _value.llmAgentTeamRunFilter
+      ? new LlmAgentTeamRunFilter(_value.llmAgentTeamRunFilter)
+      : undefined;
+    this.pageToken = _value.pageToken;
+    this.fieldMask = _value.fieldMask
+      ? new googleProtobuf003.FieldMask(_value.fieldMask)
+      : undefined;
+    ListLlmAgentTeamRunsRequest.refineValues(this);
+  }
+  get parent(): string {
+    return this._parent;
+  }
+  set parent(value: string) {
+    this._parent = value;
+  }
+  get llmAgentTeamRunFilter(): LlmAgentTeamRunFilter | undefined {
+    return this._llmAgentTeamRunFilter;
+  }
+  set llmAgentTeamRunFilter(value: LlmAgentTeamRunFilter | undefined) {
+    this._llmAgentTeamRunFilter = value;
+  }
+  get pageToken(): string {
+    return this._pageToken;
+  }
+  set pageToken(value: string) {
+    this._pageToken = value;
+  }
+  get fieldMask(): googleProtobuf003.FieldMask | undefined {
+    return this._fieldMask;
+  }
+  set fieldMask(value: googleProtobuf003.FieldMask | undefined) {
+    this._fieldMask = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    ListLlmAgentTeamRunsRequest.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): ListLlmAgentTeamRunsRequest.AsObject {
+    return {
+      parent: this.parent,
+      llmAgentTeamRunFilter: this.llmAgentTeamRunFilter
+        ? this.llmAgentTeamRunFilter.toObject()
+        : undefined,
+      pageToken: this.pageToken,
+      fieldMask: this.fieldMask ? this.fieldMask.toObject() : undefined
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): ListLlmAgentTeamRunsRequest.AsProtobufJSON {
+    return {
+      parent: this.parent,
+      llmAgentTeamRunFilter: this.llmAgentTeamRunFilter
+        ? this.llmAgentTeamRunFilter.toProtobufJSON(options)
+        : null,
+      pageToken: this.pageToken,
+      fieldMask: this.fieldMask ? this.fieldMask.toProtobufJSON(options) : null
+    };
+  }
+}
+export module ListLlmAgentTeamRunsRequest {
+  /**
+   * Standard JavaScript object representation for ListLlmAgentTeamRunsRequest
+   */
+  export interface AsObject {
+    parent: string;
+    llmAgentTeamRunFilter?: LlmAgentTeamRunFilter.AsObject;
+    pageToken: string;
+    fieldMask?: googleProtobuf003.FieldMask.AsObject;
+  }
+
+  /**
+   * Protobuf JSON representation for ListLlmAgentTeamRunsRequest
+   */
+  export interface AsProtobufJSON {
+    parent: string;
+    llmAgentTeamRunFilter: LlmAgentTeamRunFilter.AsProtobufJSON | null;
+    pageToken: string;
+    fieldMask: googleProtobuf003.FieldMask.AsProtobufJSON | null;
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.ListLlmAgentTeamRunsResponse
+ */
+export class ListLlmAgentTeamRunsResponse implements GrpcMessage {
+  static id = 'ondewo.nlu.ListLlmAgentTeamRunsResponse';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new ListLlmAgentTeamRunsResponse();
+    ListLlmAgentTeamRunsResponse.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: ListLlmAgentTeamRunsResponse) {
+    _instance.llmAgentTeamRuns = _instance.llmAgentTeamRuns || [];
+    _instance.nextPageToken = _instance.nextPageToken || '';
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: ListLlmAgentTeamRunsResponse,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          const messageInitializer1 = new LlmAgentTeamRun();
+          _reader.readMessage(
+            messageInitializer1,
+            LlmAgentTeamRun.deserializeBinaryFromReader
+          );
+          (_instance.llmAgentTeamRuns = _instance.llmAgentTeamRuns || []).push(
+            messageInitializer1
+          );
+          break;
+        case 2:
+          _instance.nextPageToken = _reader.readString();
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    ListLlmAgentTeamRunsResponse.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: ListLlmAgentTeamRunsResponse,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.llmAgentTeamRuns && _instance.llmAgentTeamRuns.length) {
+      _writer.writeRepeatedMessage(
+        1,
+        _instance.llmAgentTeamRuns as any,
+        LlmAgentTeamRun.serializeBinaryToWriter
+      );
+    }
+    if (_instance.nextPageToken) {
+      _writer.writeString(2, _instance.nextPageToken);
+    }
+  }
+
+  private _llmAgentTeamRuns?: LlmAgentTeamRun[];
+  private _nextPageToken: string;
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of ListLlmAgentTeamRunsResponse to deeply clone from
+   */
+  constructor(
+    _value?: RecursivePartial<ListLlmAgentTeamRunsResponse.AsObject>
+  ) {
+    _value = _value || {};
+    this.llmAgentTeamRuns = (_value.llmAgentTeamRuns || []).map(
+      m => new LlmAgentTeamRun(m)
+    );
+    this.nextPageToken = _value.nextPageToken;
+    ListLlmAgentTeamRunsResponse.refineValues(this);
+  }
+  get llmAgentTeamRuns(): LlmAgentTeamRun[] | undefined {
+    return this._llmAgentTeamRuns;
+  }
+  set llmAgentTeamRuns(value: LlmAgentTeamRun[] | undefined) {
+    this._llmAgentTeamRuns = value;
+  }
+  get nextPageToken(): string {
+    return this._nextPageToken;
+  }
+  set nextPageToken(value: string) {
+    this._nextPageToken = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    ListLlmAgentTeamRunsResponse.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): ListLlmAgentTeamRunsResponse.AsObject {
+    return {
+      llmAgentTeamRuns: (this.llmAgentTeamRuns || []).map(m => m.toObject()),
+      nextPageToken: this.nextPageToken
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): ListLlmAgentTeamRunsResponse.AsProtobufJSON {
+    return {
+      llmAgentTeamRuns: (this.llmAgentTeamRuns || []).map(m =>
+        m.toProtobufJSON(options)
+      ),
+      nextPageToken: this.nextPageToken
+    };
+  }
+}
+export module ListLlmAgentTeamRunsResponse {
+  /**
+   * Standard JavaScript object representation for ListLlmAgentTeamRunsResponse
+   */
+  export interface AsObject {
+    llmAgentTeamRuns?: LlmAgentTeamRun.AsObject[];
+    nextPageToken: string;
+  }
+
+  /**
+   * Protobuf JSON representation for ListLlmAgentTeamRunsResponse
+   */
+  export interface AsProtobufJSON {
+    llmAgentTeamRuns: LlmAgentTeamRun.AsProtobufJSON[] | null;
+    nextPageToken: string;
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.GetLlmAgentTeamConfigSnapshotRequest
+ */
+export class GetLlmAgentTeamConfigSnapshotRequest implements GrpcMessage {
+  static id = 'ondewo.nlu.GetLlmAgentTeamConfigSnapshotRequest';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new GetLlmAgentTeamConfigSnapshotRequest();
+    GetLlmAgentTeamConfigSnapshotRequest.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: GetLlmAgentTeamConfigSnapshotRequest) {
+    _instance.parent = _instance.parent || '';
+    _instance.configHash = _instance.configHash || '';
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: GetLlmAgentTeamConfigSnapshotRequest,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          _instance.parent = _reader.readString();
+          break;
+        case 2:
+          _instance.configHash = _reader.readString();
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    GetLlmAgentTeamConfigSnapshotRequest.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: GetLlmAgentTeamConfigSnapshotRequest,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.parent) {
+      _writer.writeString(1, _instance.parent);
+    }
+    if (_instance.configHash) {
+      _writer.writeString(2, _instance.configHash);
+    }
+  }
+
+  private _parent: string;
+  private _configHash: string;
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of GetLlmAgentTeamConfigSnapshotRequest to deeply clone from
+   */
+  constructor(
+    _value?: RecursivePartial<GetLlmAgentTeamConfigSnapshotRequest.AsObject>
+  ) {
+    _value = _value || {};
+    this.parent = _value.parent;
+    this.configHash = _value.configHash;
+    GetLlmAgentTeamConfigSnapshotRequest.refineValues(this);
+  }
+  get parent(): string {
+    return this._parent;
+  }
+  set parent(value: string) {
+    this._parent = value;
+  }
+  get configHash(): string {
+    return this._configHash;
+  }
+  set configHash(value: string) {
+    this._configHash = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    GetLlmAgentTeamConfigSnapshotRequest.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): GetLlmAgentTeamConfigSnapshotRequest.AsObject {
+    return {
+      parent: this.parent,
+      configHash: this.configHash
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): GetLlmAgentTeamConfigSnapshotRequest.AsProtobufJSON {
+    return {
+      parent: this.parent,
+      configHash: this.configHash
+    };
+  }
+}
+export module GetLlmAgentTeamConfigSnapshotRequest {
+  /**
+   * Standard JavaScript object representation for GetLlmAgentTeamConfigSnapshotRequest
+   */
+  export interface AsObject {
+    parent: string;
+    configHash: string;
+  }
+
+  /**
+   * Protobuf JSON representation for GetLlmAgentTeamConfigSnapshotRequest
+   */
+  export interface AsProtobufJSON {
+    parent: string;
+    configHash: string;
+  }
+}
+
+/**
+ * Message implementation for ondewo.nlu.LlmAgentTeamConfigSnapshot
+ */
+export class LlmAgentTeamConfigSnapshot implements GrpcMessage {
+  static id = 'ondewo.nlu.LlmAgentTeamConfigSnapshot';
+
+  /**
+   * Deserialize binary data to message
+   * @param instance message instance
+   */
+  static deserializeBinary(bytes: ByteSource) {
+    const instance = new LlmAgentTeamConfigSnapshot();
+    LlmAgentTeamConfigSnapshot.deserializeBinaryFromReader(
+      instance,
+      new BinaryReader(bytes)
+    );
+    return instance;
+  }
+
+  /**
+   * Check all the properties and set default protobuf values if necessary
+   * @param _instance message instance
+   */
+  static refineValues(_instance: LlmAgentTeamConfigSnapshot) {
+    _instance.llmAgentTeamConfigSnapshotConfigHash =
+      _instance.llmAgentTeamConfigSnapshotConfigHash || '';
+    _instance.llmAgentTeamConfigSnapshotCcaiServiceName =
+      _instance.llmAgentTeamConfigSnapshotCcaiServiceName || '';
+    _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig =
+      _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig || undefined;
+    _instance.createdAt = _instance.createdAt || undefined;
+  }
+
+  /**
+   * Deserializes / reads binary message into message instance using provided binary reader
+   * @param _instance message instance
+   * @param _reader binary reader instance
+   */
+  static deserializeBinaryFromReader(
+    _instance: LlmAgentTeamConfigSnapshot,
+    _reader: BinaryReader
+  ) {
+    while (_reader.nextField()) {
+      if (_reader.isEndGroup()) break;
+
+      switch (_reader.getFieldNumber()) {
+        case 1:
+          _instance.llmAgentTeamConfigSnapshotConfigHash = _reader.readString();
+          break;
+        case 2:
+          _instance.llmAgentTeamConfigSnapshotCcaiServiceName = _reader.readString();
+          break;
+        case 3:
+          _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig = new googleProtobuf004.Struct();
+          _reader.readMessage(
+            _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig,
+            googleProtobuf004.Struct.deserializeBinaryFromReader
+          );
+          break;
+        case 4:
+          _instance.createdAt = new googleProtobuf005.Timestamp();
+          _reader.readMessage(
+            _instance.createdAt,
+            googleProtobuf005.Timestamp.deserializeBinaryFromReader
+          );
+          break;
+        default:
+          _reader.skipField();
+      }
+    }
+
+    LlmAgentTeamConfigSnapshot.refineValues(_instance);
+  }
+
+  /**
+   * Serializes a message to binary format using provided binary reader
+   * @param _instance message instance
+   * @param _writer binary writer instance
+   */
+  static serializeBinaryToWriter(
+    _instance: LlmAgentTeamConfigSnapshot,
+    _writer: BinaryWriter
+  ) {
+    if (_instance.llmAgentTeamConfigSnapshotConfigHash) {
+      _writer.writeString(1, _instance.llmAgentTeamConfigSnapshotConfigHash);
+    }
+    if (_instance.llmAgentTeamConfigSnapshotCcaiServiceName) {
+      _writer.writeString(
+        2,
+        _instance.llmAgentTeamConfigSnapshotCcaiServiceName
+      );
+    }
+    if (_instance.llmAgentTeamConfigSnapshotCcaiServiceConfig) {
+      _writer.writeMessage(
+        3,
+        _instance.llmAgentTeamConfigSnapshotCcaiServiceConfig as any,
+        googleProtobuf004.Struct.serializeBinaryToWriter
+      );
+    }
+    if (_instance.createdAt) {
+      _writer.writeMessage(
+        4,
+        _instance.createdAt as any,
+        googleProtobuf005.Timestamp.serializeBinaryToWriter
+      );
+    }
+  }
+
+  private _llmAgentTeamConfigSnapshotConfigHash: string;
+  private _llmAgentTeamConfigSnapshotCcaiServiceName: string;
+  private _llmAgentTeamConfigSnapshotCcaiServiceConfig?: googleProtobuf004.Struct;
+  private _createdAt?: googleProtobuf005.Timestamp;
+
+  /**
+   * Message constructor. Initializes the properties and applies default Protobuf values if necessary
+   * @param _value initial values object or instance of LlmAgentTeamConfigSnapshot to deeply clone from
+   */
+  constructor(_value?: RecursivePartial<LlmAgentTeamConfigSnapshot.AsObject>) {
+    _value = _value || {};
+    this.llmAgentTeamConfigSnapshotConfigHash =
+      _value.llmAgentTeamConfigSnapshotConfigHash;
+    this.llmAgentTeamConfigSnapshotCcaiServiceName =
+      _value.llmAgentTeamConfigSnapshotCcaiServiceName;
+    this.llmAgentTeamConfigSnapshotCcaiServiceConfig = _value.llmAgentTeamConfigSnapshotCcaiServiceConfig
+      ? new googleProtobuf004.Struct(
+          _value.llmAgentTeamConfigSnapshotCcaiServiceConfig
+        )
+      : undefined;
+    this.createdAt = _value.createdAt
+      ? new googleProtobuf005.Timestamp(_value.createdAt)
+      : undefined;
+    LlmAgentTeamConfigSnapshot.refineValues(this);
+  }
+  get llmAgentTeamConfigSnapshotConfigHash(): string {
+    return this._llmAgentTeamConfigSnapshotConfigHash;
+  }
+  set llmAgentTeamConfigSnapshotConfigHash(value: string) {
+    this._llmAgentTeamConfigSnapshotConfigHash = value;
+  }
+  get llmAgentTeamConfigSnapshotCcaiServiceName(): string {
+    return this._llmAgentTeamConfigSnapshotCcaiServiceName;
+  }
+  set llmAgentTeamConfigSnapshotCcaiServiceName(value: string) {
+    this._llmAgentTeamConfigSnapshotCcaiServiceName = value;
+  }
+  get llmAgentTeamConfigSnapshotCcaiServiceConfig():
+    | googleProtobuf004.Struct
+    | undefined {
+    return this._llmAgentTeamConfigSnapshotCcaiServiceConfig;
+  }
+  set llmAgentTeamConfigSnapshotCcaiServiceConfig(
+    value: googleProtobuf004.Struct | undefined
+  ) {
+    this._llmAgentTeamConfigSnapshotCcaiServiceConfig = value;
+  }
+  get createdAt(): googleProtobuf005.Timestamp | undefined {
+    return this._createdAt;
+  }
+  set createdAt(value: googleProtobuf005.Timestamp | undefined) {
+    this._createdAt = value;
+  }
+
+  /**
+   * Serialize message to binary data
+   * @param instance message instance
+   */
+  serializeBinary() {
+    const writer = new BinaryWriter();
+    LlmAgentTeamConfigSnapshot.serializeBinaryToWriter(this, writer);
+    return writer.getResultBuffer();
+  }
+
+  /**
+   * Cast message to standard JavaScript object (all non-primitive values are deeply cloned)
+   */
+  toObject(): LlmAgentTeamConfigSnapshot.AsObject {
+    return {
+      llmAgentTeamConfigSnapshotConfigHash: this
+        .llmAgentTeamConfigSnapshotConfigHash,
+      llmAgentTeamConfigSnapshotCcaiServiceName: this
+        .llmAgentTeamConfigSnapshotCcaiServiceName,
+      llmAgentTeamConfigSnapshotCcaiServiceConfig: this
+        .llmAgentTeamConfigSnapshotCcaiServiceConfig
+        ? this.llmAgentTeamConfigSnapshotCcaiServiceConfig.toObject()
+        : undefined,
+      createdAt: this.createdAt ? this.createdAt.toObject() : undefined
+    };
+  }
+
+  /**
+   * Convenience method to support JSON.stringify(message), replicates the structure of toObject()
+   */
+  toJSON() {
+    return this.toObject();
+  }
+
+  /**
+   * Cast message to JSON using protobuf JSON notation: https://developers.google.com/protocol-buffers/docs/proto3#json
+   * Attention: output differs from toObject() e.g. enums are represented as names and not as numbers, Timestamp is an ISO Date string format etc.
+   * If the message itself or some of descendant messages is google.protobuf.Any, you MUST provide a message pool as options. If not, the messagePool is not required
+   */
+  toProtobufJSON(
+    // @ts-ignore
+    options?: ToProtobufJSONOptions
+  ): LlmAgentTeamConfigSnapshot.AsProtobufJSON {
+    return {
+      llmAgentTeamConfigSnapshotConfigHash: this
+        .llmAgentTeamConfigSnapshotConfigHash,
+      llmAgentTeamConfigSnapshotCcaiServiceName: this
+        .llmAgentTeamConfigSnapshotCcaiServiceName,
+      llmAgentTeamConfigSnapshotCcaiServiceConfig: this
+        .llmAgentTeamConfigSnapshotCcaiServiceConfig
+        ? this.llmAgentTeamConfigSnapshotCcaiServiceConfig.toProtobufJSON(
+            options
+          )
+        : null,
+      createdAt: this.createdAt ? this.createdAt.toProtobufJSON(options) : null
+    };
+  }
+}
+export module LlmAgentTeamConfigSnapshot {
+  /**
+   * Standard JavaScript object representation for LlmAgentTeamConfigSnapshot
+   */
+  export interface AsObject {
+    llmAgentTeamConfigSnapshotConfigHash: string;
+    llmAgentTeamConfigSnapshotCcaiServiceName: string;
+    llmAgentTeamConfigSnapshotCcaiServiceConfig?: googleProtobuf004.Struct.AsObject;
+    createdAt?: googleProtobuf005.Timestamp.AsObject;
+  }
+
+  /**
+   * Protobuf JSON representation for LlmAgentTeamConfigSnapshot
+   */
+  export interface AsProtobufJSON {
+    llmAgentTeamConfigSnapshotConfigHash: string;
+    llmAgentTeamConfigSnapshotCcaiServiceName: string;
+    llmAgentTeamConfigSnapshotCcaiServiceConfig: googleProtobuf004.Struct.AsProtobufJSON | null;
+    createdAt: googleProtobuf005.Timestamp.AsProtobufJSON | null;
   }
 }

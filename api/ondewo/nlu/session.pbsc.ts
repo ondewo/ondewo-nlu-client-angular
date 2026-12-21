@@ -1144,6 +1144,48 @@ export class SessionsClient {
         requestClass: thisProto.ListAudioFilesRequest,
         responseClass: thisProto.ListAudioFilesResponse
       });
+    },
+    /**
+     * Unary call: /ondewo.nlu.Sessions/ListLlmAgentTeamRuns
+     *
+     * @param requestMessage Request message
+     * @param requestMetadata Request metadata
+     * @returns Observable<GrpcEvent<thisProto.ListLlmAgentTeamRunsResponse>>
+     */
+    listLlmAgentTeamRuns: (
+      requestData: thisProto.ListLlmAgentTeamRunsRequest,
+      requestMetadata = new GrpcMetadata()
+    ): Observable<GrpcEvent<thisProto.ListLlmAgentTeamRunsResponse>> => {
+      return this.handler.handle({
+        type: GrpcCallType.unary,
+        client: this.client,
+        path: '/ondewo.nlu.Sessions/ListLlmAgentTeamRuns',
+        requestData,
+        requestMetadata,
+        requestClass: thisProto.ListLlmAgentTeamRunsRequest,
+        responseClass: thisProto.ListLlmAgentTeamRunsResponse
+      });
+    },
+    /**
+     * Unary call: /ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot
+     *
+     * @param requestMessage Request message
+     * @param requestMetadata Request metadata
+     * @returns Observable<GrpcEvent<thisProto.LlmAgentTeamConfigSnapshot>>
+     */
+    getLlmAgentTeamConfigSnapshot: (
+      requestData: thisProto.GetLlmAgentTeamConfigSnapshotRequest,
+      requestMetadata = new GrpcMetadata()
+    ): Observable<GrpcEvent<thisProto.LlmAgentTeamConfigSnapshot>> => {
+      return this.handler.handle({
+        type: GrpcCallType.unary,
+        client: this.client,
+        path: '/ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot',
+        requestData,
+        requestMetadata,
+        requestClass: thisProto.GetLlmAgentTeamConfigSnapshotRequest,
+        responseClass: thisProto.LlmAgentTeamConfigSnapshot
+      });
     }
   };
 
@@ -1984,6 +2026,38 @@ export class SessionsClient {
   ): Observable<thisProto.ListAudioFilesResponse> {
     return this.$raw
       .listAudioFiles(requestData, requestMetadata)
+      .pipe(throwStatusErrors(), takeMessages());
+  }
+
+  /**
+   * Unary call @/ondewo.nlu.Sessions/ListLlmAgentTeamRuns
+   *
+   * @param requestMessage Request message
+   * @param requestMetadata Request metadata
+   * @returns Observable<thisProto.ListLlmAgentTeamRunsResponse>
+   */
+  listLlmAgentTeamRuns(
+    requestData: thisProto.ListLlmAgentTeamRunsRequest,
+    requestMetadata = new GrpcMetadata()
+  ): Observable<thisProto.ListLlmAgentTeamRunsResponse> {
+    return this.$raw
+      .listLlmAgentTeamRuns(requestData, requestMetadata)
+      .pipe(throwStatusErrors(), takeMessages());
+  }
+
+  /**
+   * Unary call @/ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot
+   *
+   * @param requestMessage Request message
+   * @param requestMetadata Request metadata
+   * @returns Observable<thisProto.LlmAgentTeamConfigSnapshot>
+   */
+  getLlmAgentTeamConfigSnapshot(
+    requestData: thisProto.GetLlmAgentTeamConfigSnapshotRequest,
+    requestMetadata = new GrpcMetadata()
+  ): Observable<thisProto.LlmAgentTeamConfigSnapshot> {
+    return this.$raw
+      .getLlmAgentTeamConfigSnapshot(requestData, requestMetadata)
       .pipe(throwStatusErrors(), takeMessages());
   }
 }
